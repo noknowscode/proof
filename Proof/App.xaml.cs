@@ -67,17 +67,22 @@ public partial class App : Application
                 .UseLocalization()
                 .ConfigureServices((context, services) =>
                 {
-                    // TODO: Register your services
-                    //services.AddSingleton<IMyService, MyService>();
+                    services.AddSingleton<Proof.Services.IClock, Proof.Services.SystemClock>();
+                    services.AddSingleton<Proof.Services.IWorkOrderService, Proof.Services.WorkOrderService>();
+                    services.AddSingleton<Proof.Services.IToolCalibrationService, Proof.Services.ToolCalibrationService>();
                 })
                 .UseNavigation(ReactiveViewModelMappings.ViewModelMappings, RegisterRoutes)
             );
         MainWindow = builder.Window;
 
-        #if DEBUG
-        MainWindow.UseStudio();
+#if DEBUG
+        // Headless runs (CI, captures) set PROOF_NO_STUDIO=1 to skip the Studio connection.
+        if (Environment.GetEnvironmentVariable("PROOF_NO_STUDIO") != "1")
+        {
+            MainWindow.UseStudio();
+        }
 #endif
-                MainWindow.SetWindowIcon();
+        MainWindow.SetWindowIcon();
 
         Host = await MainWindow.InitializeNavigationAsync(
             () => Task.FromResult(builder.Build()),
@@ -87,12 +92,21 @@ public partial class App : Application
 
     private static void RegisterRoutes(IViewRegistry views, IRouteRegistry routes)
     {
+        // Mirrors the SPEC route tree: Main hosts a Visibility region with the three rail destinations.
         views.Register(
-            new ViewMap<MainPage, MainModel>()
+            new ViewMap<MainPage, MainModel>(),
+            new ViewMap<InspectPage, InspectModel>(),
+            new ViewMap<RecordsPage, RecordsModel>(),
+            new ViewMap<ToolsPage, ToolsModel>()
         );
 
         routes.Register(
-            new RouteMap("Main", View: views.FindByViewModel<MainModel>(), IsDefault:true)
+            new RouteMap("Main", View: views.FindByViewModel<MainModel>(), IsDefault: true, Nested:
+            [
+                new RouteMap("Inspect", View: views.FindByViewModel<InspectModel>(), IsDefault: true),
+                new RouteMap("Records", View: views.FindByViewModel<RecordsModel>()),
+                new RouteMap("Tools", View: views.FindByViewModel<ToolsModel>()),
+            ])
         );
     }
 }

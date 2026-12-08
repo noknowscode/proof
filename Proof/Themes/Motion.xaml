@@ -1,0 +1,14 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <!-- Motion tokens from the Workbench prototype. Reduced motion: every duration collapses to 1 ms except Hold (200 ms);
+       the MotionService swaps these at startup. -->
+  <x:String x:Key="MotionEaseSpline">0.2,0.8,0.2,1</x:String>
+  <x:String x:Key="MotionLockOnSpline">0.2,0.9,0.3,1.06</x:String>
+  <Duration x:Key="MotionFast">0:0:0.16</Duration>
+  <Duration x:Key="MotionLockOn">0:0:0.24</Duration>
+  <Duration x:Key="MotionSettle">0:0:0.32</Duration>
+  <Duration x:Key="MotionPan">0:0:0.6</Duration>
+  <Duration x:Key="MotionFlip">0:0:0.62</Duration>
+  <Duration x:Key="MotionScan">0:0:0.95</Duration>
+  <Duration x:Key="MotionHold">0:0:1.1</Duration>
+</ResourceDictionary>

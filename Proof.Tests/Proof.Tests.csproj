@@ -16,5 +16,6 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Proof\Proof.csproj" />
+    <ProjectReference Include="..\Proof.Domain\Proof.Domain.csproj" />
   </ItemGroup>
 </Project>

@@ -36,4 +36,8 @@
     </UnoFeatures>
   </PropertyGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\Proof.Domain\Proof.Domain.csproj" />
+  </ItemGroup>
+
 </Project>

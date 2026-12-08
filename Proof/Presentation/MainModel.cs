@@ -1,18 +1,7 @@
 namespace Proof.Presentation;
 
-public partial record MainModel
+/// <summary>Shell model. Pane toggles, palette, toasts and theme land here in the screen-building phase (SPEC Architecture Brief).</summary>
+public partial record MainModel(IStringLocalizer Localizer)
 {
-    public MainModel(
-        IStringLocalizer localizer,
-        IOptions<AppConfig> appInfo,
-        INavigator navigator)
-    {
-        Title = "Main";
-        Title += $" - {localizer["ApplicationName"]}";
-        Title += $" - {appInfo?.Value?.Environment}";
-    }
-
-    public string? Title { get; }
-
-
+    public string Title => Localizer["ApplicationName"];
 }

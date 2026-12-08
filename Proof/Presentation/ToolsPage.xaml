@@ -1,0 +1,64 @@
+<Page x:Class="Proof.Presentation.ToolsPage"
+      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:mvux="using:Uno.Extensions.Reactive.UI"
+      xmlns:utu="using:Uno.Toolkit.UI"
+      xmlns:svc="using:Proof.Services"
+      Background="{ThemeResource BackgroundBrush}">
+  <Grid Padding="{StaticResource Space600Thickness}" RowSpacing="{StaticResource Space300}">
+    <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="*" /></Grid.RowDefinitions>
+    <StackPanel Spacing="{StaticResource Space100}">
+      <TextBlock Text="TOOLS · CALIBRATION" Style="{StaticResource LabelLarge}" FontFamily="{StaticResource MonoFontFamily}" Foreground="{ThemeResource OnPrimaryContainerBrush}" />
+      <TextBlock Text="Calibrated tools" Style="{StaticResource HeadlineMedium}" FontWeight="ExtraBold" />
+      <TextBlock Text="A reading only counts when the tool that took it is inside its calibration window." Style="{StaticResource BodyMedium}" Foreground="{ThemeResource OnSurfaceVariantBrush}" />
+    </StackPanel>
+    <mvux:FeedView x:Name="ToolsFeed" Grid.Row="1" Source="{Binding Tools}">
+      <mvux:FeedView.ValueTemplate>
+        <DataTemplate>
+          <ItemsRepeater ItemsSource="{Binding Data}">
+            <ItemsRepeater.Layout>
+              <UniformGridLayout MinItemWidth="300" MinItemHeight="168" MinRowSpacing="16" MinColumnSpacing="16" ItemsStretch="Fill" />
+            </ItemsRepeater.Layout>
+            <ItemsRepeater.ItemTemplate>
+              <DataTemplate x:DataType="svc:ToolStatus">
+                <utu:CardContentControl Style="{StaticResource OutlinedCardContentControlStyle}">
+                  <StackPanel Padding="{StaticResource Space300Thickness}" Spacing="{StaticResource Space100}">
+                    <Grid>
+                      <TextBlock Text="{x:Bind Id}" Style="{StaticResource HeadlineSmall}" FontWeight="ExtraBold" />
+                      <!-- caution cue: text "DUE IN n DAYS" + Tertiary role; in-calibration is muted -->
+                      <TextBlock Text="{x:Bind State}" Style="{StaticResource LabelMedium}" FontFamily="{StaticResource MonoFontFamily}" HorizontalAlignment="Right" VerticalAlignment="Center"
+                                 Foreground="{ThemeResource OnSurfaceVariantBrush}" Visibility="{x:Bind InCalibration}" />
+                      <TextBlock Text="{x:Bind State}" Style="{StaticResource LabelMedium}" FontFamily="{StaticResource MonoFontFamily}" HorizontalAlignment="Right" VerticalAlignment="Center"
+                                 Foreground="{ThemeResource TertiaryBrush}" Visibility="{x:Bind DueSoon}" />
+                    </Grid>
+                    <TextBlock Text="{x:Bind Name}" Style="{StaticResource BodyMedium}" />
+                    <TextBlock Text="{x:Bind Use}" Style="{StaticResource BodyMedium}" Foreground="{ThemeResource OnSurfaceVariantBrush}" />
+                    <ProgressBar Value="{x:Bind WindowLeft}" Maximum="1" Margin="{StaticResource Space150TopThickness}" />
+                    <Grid>
+                      <TextBlock Text="{x:Bind CalibratedText}" Style="{StaticResource LabelSmall}" FontFamily="{StaticResource MonoFontFamily}" Foreground="{ThemeResource OnSurfaceVariantBrush}" />
+                      <TextBlock Text="{x:Bind DueText}" Style="{StaticResource LabelSmall}" FontFamily="{StaticResource MonoFontFamily}" Foreground="{ThemeResource OnSurfaceVariantBrush}" HorizontalAlignment="Right" />
+                    </Grid>
+                  </StackPanel>
+                </utu:CardContentControl>
+              </DataTemplate>
+            </ItemsRepeater.ItemTemplate>
+          </ItemsRepeater>
+        </DataTemplate>
+      </mvux:FeedView.ValueTemplate>
+      <mvux:FeedView.ProgressTemplate>
+        <DataTemplate><ProgressRing IsActive="True" Width="32" Height="32" /></DataTemplate>
+      </mvux:FeedView.ProgressTemplate>
+      <mvux:FeedView.NoneTemplate>
+        <DataTemplate><TextBlock Text="No tools on this work order." Style="{StaticResource BodyMedium}" /></DataTemplate>
+      </mvux:FeedView.NoneTemplate>
+      <mvux:FeedView.ErrorTemplate>
+        <DataTemplate>
+          <StackPanel Spacing="{StaticResource Space150}">
+            <TextBlock Text="Calibration data didn't load." Style="{StaticResource TitleMedium}" />
+            <Button Content="Retry" Command="{Binding Refresh, ElementName=ToolsFeed}" Style="{StaticResource OutlinedButtonStyle}" />
+          </StackPanel>
+        </DataTemplate>
+      </mvux:FeedView.ErrorTemplate>
+    </mvux:FeedView>
+  </Grid>
+</Page>

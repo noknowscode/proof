@@ -1,0 +1,8 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <!-- Referenced as the Material theme's FontOverrideSource. Archivo carries every type scale;
+       Skia resolves weights through Archivo.ttf.manifest (static instances), never the variable file. -->
+  <FontFamily x:Key="DefaultFontFamily">ms-appx:///Assets/Fonts/Archivo.ttf#Archivo</FontFamily>
+  <!-- Data, measurements, codes and keycaps only. -->
+  <FontFamily x:Key="MonoFontFamily">ms-appx:///Assets/Fonts/SpaceMono_Regular.ttf#Space Mono</FontFamily>
+</ResourceDictionary>

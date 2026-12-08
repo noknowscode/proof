@@ -66,7 +66,7 @@ Assumptions:
 - `MeasurementService` can be set, through configuration, to fail 1 in N reads, so the error path can be shown.
 - Logs go through `ILogger`, with no personal data (the inspector is "Inspector 07").
 
-**Testing.** `Proof.Tests` (xUnit) covers the domain:
+**Testing.** `Proof.Tests` (NUnit + FluentAssertions, as scaffolded) covers the domain:
 - every transition;
 - the skip-to-hold rule;
 - the undo snapshot;
@@ -266,7 +266,7 @@ The back stack is flat: regions use the Visibility navigator, so `-` isn't used.
 - Pass and fail differ by shape as well as colour.
 
 **Runtime verification** (`uno-verify` through the App MCP, desktop head, at 390, 820, 1180, 1440 and 1680):
-1. Walk the full happy path on C4-00917 with Bolt C set to fail, and confirm the skip to Hold. Do the same for C5-00918, a clean pass through the proof test to Release.
+1. Walk the full happy path on C4-00917 with Bolt C set to fail, and confirm the skip to Hold. Then C5-00918: its lockwire reads 4.30 (out of band), so either fail it (hold) or pass every point to take the clean path through the proof test to Release.
 2. Run Undo after a Fail.
 3. Run Rework.
 4. Collapse the inspector and confirm the toast moves to the stage.
