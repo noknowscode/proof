@@ -32,6 +32,9 @@ public partial record MainModel(
     /// <summary>The content region's destination, read from route changes (Inspect, Records or Tools).</summary>
     public IFeed<string> Section => Feed.AsyncEnumerable(SectionChanges);
 
+    /// <summary>Reduced motion: starts from the platform setting, switched from the palette.</summary>
+    public IFeed<bool> ReducedMotion => Feed.AsyncEnumerable(Motion.Watch);
+
     /// <summary>Everything the queue pane, inspector pane, breadcrumb and toasts show.</summary>
     public IFeed<ShellView> Shell => Feed.Combine(Feed.AsyncEnumerable(Bench.Watch), Section)
         .Select(x => WorkbenchView.Shell(x.Item1, x.Item2));

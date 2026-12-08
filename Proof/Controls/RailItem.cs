@@ -104,8 +104,15 @@ public partial class RailItem : TabBarItem
     protected override void OnGotFocus(RoutedEventArgs e) { base.OnGotFocus(e); UpdateStates(true); }
     protected override void OnLostFocus(RoutedEventArgs e) { base.OnLostFocus(e); UpdateStates(true); }
 
+    public static DependencyProperty ReducedMotionProperty { get; } =
+        DependencyProperty.Register(nameof(ReducedMotion), typeof(bool), typeof(RailItem), new PropertyMetadata(false));
+
+    /// <summary>Reduced motion (SPEC Design Brief → Motion): states and anchors change without animating.</summary>
+    public bool ReducedMotion { get => (bool)GetValue(ReducedMotionProperty); set => SetValue(ReducedMotionProperty, value); }
+
     private void UpdateStates(bool useTransitions)
     {
+        useTransitions &= !ReducedMotion;
         var keyboardFocus = FocusState == FocusState.Keyboard;
         var engaged = _pointerOver || keyboardFocus;
 
@@ -116,6 +123,15 @@ public partial class RailItem : TabBarItem
         VisualStateManager.GoToState(this, ShowBadge ? "Badge" : "NoBadge", false);
         VisualStateManager.GoToState(this, Variant.ToString(), false);
         RevealAnchors(engaged || _pressed);
+        if (ReducedMotion) SkipStateAnimations();
+    }
+
+    // Jumps every running state storyboard to its end value, so a state change under reduced motion is instant.
+    private void SkipStateAnimations()
+    {
+        if (VisualTreeHelper.GetChildrenCount(this) == 0 || VisualTreeHelper.GetChild(this, 0) is not FrameworkElement root) return;
+        foreach (var group in VisualStateManager.GetVisualStateGroups(root))
+            group.CurrentState?.Storyboard?.SkipToFill();
     }
 
     private void BuildAnchors()
@@ -162,7 +178,7 @@ public partial class RailItem : TabBarItem
 
         for (var i = 0; i < _anchors.Count; i++)
         {
-            var begin = show ? TimeSpan.FromMilliseconds(AnchorDelayMs + AnchorStaggerMs * i) : TimeSpan.Zero;
+            var begin = show && !ReducedMotion ? TimeSpan.FromMilliseconds(AnchorDelayMs + AnchorStaggerMs * i) : TimeSpan.Zero;
             var target = show ? 1.0 : 0.0;
             var scale = show ? 1.0 : 0.2;
             Add(sb, _anchors[i], "Opacity", target, begin, fast, ease);
@@ -172,6 +188,7 @@ public partial class RailItem : TabBarItem
 
         _anchorReveal = sb;
         sb.Begin();
+        if (ReducedMotion) sb.SkipToFill();
 
         static void Add(Storyboard sb, DependencyObject target, string path, double to, TimeSpan begin, Duration duration, EasingFunctionBase ease)
         {

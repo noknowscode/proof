@@ -2,6 +2,9 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
   <!-- Shared shell styles (SPEC Design Brief → Styles). Colours come from Material role brushes only. -->
 
+  <!-- The part photo, decoded once and shared by the stage, the macro lens and the queue thumbnails. -->
+  <BitmapImage x:Key="PartPhoto" UriSource="ms-appx:///Assets/Images/sl24_anchor.jpg" />
+
   <!-- Keycap: a hairline-framed Space Mono label for shortcuts (prototype .kb). -->
   <Style x:Key="KeycapStyle" TargetType="ContentControl">
     <Setter Property="FontFamily" Value="{StaticResource MonoFontFamily}" />

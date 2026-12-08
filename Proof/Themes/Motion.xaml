@@ -15,7 +15,8 @@
   <Duration x:Key="MotionDraw">0:0:0.26</Duration>
 
   <!-- Easing for Storyboards. Ease ≈ cubic-bezier(0.2,0.8,0.2,1). LockOn's 1.06 control point is outside the 0..1
-       KeySpline range, so a BackEase gives the same small overshoot. -->
+       KeySpline range, so a BackEase stands in. Amplitude 0.15 is fitted to the prototype curve
+       cubic-bezier(0.2,0.9,0.3,1.06): both peak at 1.011 (BackEase at 75 % of the duration, the bezier at 77 %). -->
   <ExponentialEase x:Key="MotionEase" EasingMode="EaseOut" Exponent="6" />
-  <BackEase x:Key="MotionLockOnEase" EasingMode="EaseOut" Amplitude="0.2" />
+  <BackEase x:Key="MotionLockOnEase" EasingMode="EaseOut" Amplitude="0.15" />
 </ResourceDictionary>

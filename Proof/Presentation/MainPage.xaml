@@ -31,7 +31,10 @@
     <Border BorderBrush="{ThemeResource OutlineVariantBrush}" BorderThickness="0,0,1,1">
       <Border Width="24" Height="24" Background="{ThemeResource PrimaryBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"
               AutomationProperties.AccessibilityView="Raw">
-        <FontIcon Glyph="&#xE710;" FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="14" Foreground="{ThemeResource OnPrimaryBrush}" />
+        <Viewbox Width="24" Height="24">
+          <Path Data="{StaticResource BrandCrossData}" Style="{StaticResource StrokeIconStyle}" StrokeThickness="2" StrokeStartLineCap="Flat" StrokeEndLineCap="Flat"
+                Stroke="{ThemeResource OnPrimaryBrush}" />
+        </Viewbox>
       </Border>
     </Border>
 
@@ -88,7 +91,9 @@
 
         <Button Style="{StaticResource HeaderIconButtonStyle}" Command="{Binding ToggleTheme}"
                 ToolTipService.ToolTip="Switch theme" AutomationProperties.Name="Switch between dark and light theme">
-          <FontIcon Glyph="&#xE706;" FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="16" Foreground="{ThemeResource OnSurfaceVariantBrush}" />
+          <Viewbox Width="20" Height="20">
+            <Path Data="{StaticResource IconThemeData}" Style="{StaticResource StrokeIconStyle}" />
+          </Viewbox>
         </Button>
 
         <ToggleButton Style="{StaticResource HeaderIconToggleStyle}" IsChecked="{Binding InspectorOpen, Mode=TwoWay}"
@@ -119,27 +124,32 @@
       <!-- TabBarListPanel shares the bar's height evenly between items, so each bar is sized to its 64 px cells.
            No VerticalTabBarStyle: it paints a tinted surface behind the cells that Background does not override; the rail cells draw every state themselves. -->
       <utu:TabBar Height="256" Background="{ThemeResource BackgroundBrush}" Orientation="Vertical" uen:Region.Attached="True" ItemContainerStyle="{StaticResource RailItemStyle}" AutomationProperties.Name="Sections">
-        <ctl:RailItem Content="QUEUE" IconData="{StaticResource IconQueueData}" Anchors="{StaticResource RailQueueAnchors}" Variant="Guide"
+        <ctl:RailItem ReducedMotion="{Binding ReducedMotion}" Content="QUEUE" IconData="{StaticResource IconQueueData}" Anchors="{StaticResource RailQueueAnchors}" Variant="Guide"
                       IsSelectable="False" IsToggleOn="{Binding QueueOpen}" Command="{Binding ToggleQueue}"
                       Tip="Queue panel" Shortcut="[" AutomationProperties.Name="Queue panel">
         </ctl:RailItem>
-        <ctl:RailItem uen:Region.Name="Inspect" Content="INSPECT" IconData="{StaticResource IconInspectData}" Anchors="{StaticResource RailInspectAnchors}"
+        <ctl:RailItem ReducedMotion="{Binding ReducedMotion}" uen:Region.Name="Inspect" Content="INSPECT" IconData="{StaticResource IconInspectData}" Anchors="{StaticResource RailInspectAnchors}"
                       Variant="Ring" Tip="Inspect" AutomationProperties.Name="Inspect" />
-        <ctl:RailItem uen:Region.Name="Records" Content="RECORDS" IconData="{StaticResource IconRecordsData}" Anchors="{StaticResource RailRecordsAnchors}"
+        <ctl:RailItem ReducedMotion="{Binding ReducedMotion}" uen:Region.Name="Records" Content="RECORDS" IconData="{StaticResource IconRecordsData}" Anchors="{StaticResource RailRecordsAnchors}"
                       Variant="Dimension" Tip="Records &amp; audit trail" AutomationProperties.Name="Records" />
-        <ctl:RailItem uen:Region.Name="Tools" Content="TOOLS" IconData="{StaticResource IconToolsData}" Anchors="{StaticResource RailToolsAnchors}"
+        <ctl:RailItem ReducedMotion="{Binding ReducedMotion}" uen:Region.Name="Tools" Content="TOOLS" IconData="{StaticResource IconToolsData}" Anchors="{StaticResource RailToolsAnchors}"
                       Variant="Scale" Tip="{Binding Rail.ToolsTip}" ShowBadge="{Binding Rail.ToolsDue}"
                       AutomationProperties.Name="{Binding Rail.ToolsName}" />
       </utu:TabBar>
 
-      <utu:TabBar Grid.Row="2" Height="128" Background="{ThemeResource BackgroundBrush}" Orientation="Vertical" ItemContainerStyle="{StaticResource RailItemStyle}" AutomationProperties.Name="Help">
-        <ctl:RailItem Content="KEYS" IconData="{StaticResource IconKeysData}" Anchors="{StaticResource RailKeysAnchors}" Variant="Quadrants"
+      <!-- KEYS (64) and RESET (48, as the prototype) sit in separate bars: TabBarListPanel splits a bar's height evenly. -->
+      <StackPanel Grid.Row="2">
+      <utu:TabBar Height="64" Background="{ThemeResource BackgroundBrush}" Orientation="Vertical" ItemContainerStyle="{StaticResource RailItemStyle}" AutomationProperties.Name="Help">
+        <ctl:RailItem ReducedMotion="{Binding ReducedMotion}" Content="KEYS" IconData="{StaticResource IconKeysData}" Anchors="{StaticResource RailKeysAnchors}" Variant="Quadrants"
                       IsSelectable="False" Command="{Binding ShowKeys}" Tip="Keyboard shortcuts" Shortcut="?"
                       AutomationProperties.Name="Keyboard shortcuts">
         </ctl:RailItem>
-        <ctl:RailItem Content="RESET" Variant="TextOnly" IsSelectable="False" Command="{Binding Reset}"
+      </utu:TabBar>
+      <utu:TabBar Height="48" Background="{ThemeResource BackgroundBrush}" Orientation="Vertical" ItemContainerStyle="{StaticResource RailItemStyle}" AutomationProperties.Name="Demo">
+        <ctl:RailItem ReducedMotion="{Binding ReducedMotion}" Content="RESET" Variant="TextOnly" IsSelectable="False" Command="{Binding Reset}" Height="48"
                       Tip="Reset the demo" AutomationProperties.Name="Reset demo" />
       </utu:TabBar>
+      </StackPanel>
     </Grid>
 
     <!-- ===== queue: work order header, today's anchors, scheduled items, calibration note ===== -->
@@ -189,7 +199,7 @@
                         <ColumnDefinition Width="56" />
                         <ColumnDefinition Width="*" />
                       </Grid.ColumnDefinitions>
-                      <Image Source="ms-appx:///Assets/Images/sl24_anchor.jpg" Width="56" Height="56" Stretch="UniformToFill" />
+                      <Image Source="{StaticResource PartPhoto}" Width="56" Height="56" Stretch="UniformToFill" />
                       <StackPanel Grid.Column="1" Spacing="{StaticResource Space050}" VerticalAlignment="Center">
                         <TextBlock Text="{Binding Name}" Style="{StaticResource TitleSmall}" TextTrimming="CharacterEllipsis" />
                         <TextBlock Style="{StaticResource LabelSmall}" FontFamily="{StaticResource MonoFontFamily}" Foreground="{ThemeResource OnSurfaceVariantBrush}">
@@ -222,7 +232,7 @@
               </ItemsControl.ItemsPanel>
               <ItemsControl.ItemTemplate>
                 <DataTemplate>
-                  <utu:CardContentControl Style="{StaticResource OutlinedCardContentControlStyle}" IsTabStop="False">
+                  <utu:CardContentControl Style="{StaticResource OutlinedCardContentControlStyle}" IsTabStop="False" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Margin="0">
                     <StackPanel Spacing="{StaticResource Space050}" Padding="{StaticResource Space100Thickness}">
                       <TextBlock Text="{Binding Name}" Style="{StaticResource TitleSmall}" Foreground="{ThemeResource OnSurfaceVariantBrush}" TextTrimming="CharacterEllipsis" />
                       <TextBlock Style="{StaticResource LabelSmall}" FontFamily="{StaticResource MonoFontFamily}" Foreground="{ThemeResource OnSurfaceVariantBrush}">
@@ -269,14 +279,14 @@
     <!-- xaml-lint: allow card - snackbar surface on the inverse role, not a content card -->
     <Border Grid.Row="1" Grid.Column="2" Visibility="{Binding Shell.HasToast}" HorizontalAlignment="Center" VerticalAlignment="Bottom"
             Margin="{StaticResource Space600Thickness}" MinHeight="48" Padding="{StaticResource Space200HorizontalThickness}"
-            CornerRadius="{StaticResource Radius200CornerRadius}" Background="{ThemeResource InverseSurfaceBrush}"
+            CornerRadius="{StaticResource Radius200CornerRadius}" Background="{ThemeResource SurfaceInverseBrush}"
             AutomationProperties.LiveSetting="Polite" AutomationProperties.Name="{Binding Shell.ToastText}">
       <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space150}">
         <Rectangle Width="8" Height="8" VerticalAlignment="Center" ctl:Ink.Fill="{Binding Shell.ToastTone}" />
-        <TextBlock Text="{Binding Shell.ToastText}" Style="{StaticResource TitleSmall}" Foreground="{ThemeResource InverseOnSurfaceBrush}" VerticalAlignment="Center" />
-        <Button Content="Undo" Style="{StaticResource TextButtonStyle}" Foreground="{ThemeResource InversePrimaryBrush}" Command="{Binding Undo}"
+        <TextBlock Text="{Binding Shell.ToastText}" Style="{StaticResource TitleSmall}" Foreground="{ThemeResource OnSurfaceInverseBrush}" VerticalAlignment="Center" />
+        <Button Content="Undo" Style="{StaticResource TextButtonStyle}" Foreground="{ThemeResource PrimaryInverseBrush}" Command="{Binding Undo}"
                 Visibility="{Binding Shell.HasUndo}" VerticalAlignment="Center" AutomationProperties.Name="Undo last decision" />
-        <Button Content="Retry" Style="{StaticResource TextButtonStyle}" Foreground="{ThemeResource InversePrimaryBrush}" Command="{Binding Retry}"
+        <Button Content="Retry" Style="{StaticResource TextButtonStyle}" Foreground="{ThemeResource PrimaryInverseBrush}" Command="{Binding Retry}"
                 Visibility="{Binding Shell.HasRetry}" VerticalAlignment="Center" AutomationProperties.Name="Retry the reading" />
       </StackPanel>
     </Border>
@@ -294,7 +304,7 @@
           <!-- no part: work order overview -->
           <StackPanel Spacing="{StaticResource Space250}" Visibility="{Binding Shell.Inspector.IsEmpty}">
             <TextBlock Text="INSPECTOR" Style="{StaticResource LabelSmall}" FontFamily="{StaticResource MonoFontFamily}" Foreground="{ThemeResource OnSurfaceVariantBrush}" />
-            <utu:CardContentControl Style="{StaticResource OutlinedCardContentControlStyle}" IsTabStop="False">
+            <utu:CardContentControl Style="{StaticResource OutlinedCardContentControlStyle}" IsTabStop="False" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
               <StackPanel Spacing="{StaticResource Space100}" Padding="{StaticResource Space200Thickness}">
                 <TextBlock Text="Nothing selected" Style="{StaticResource TitleMedium}" />
                 <TextBlock Text="Open a part from the queue. Its procedure, readings and decisions show up here, one point at a time."
@@ -324,13 +334,13 @@
           <!-- xaml-lint: allow card - image clip frame -->
           <Border Height="232" CornerRadius="{StaticResource Radius200CornerRadius}" Visibility="{Binding Shell.Inspector.HasMacro}"
                   ctl:Ink.Border="{Binding Shell.Inspector.Macro.RingTone}" AutomationProperties.AccessibilityView="Raw">
-            <ctl:MacroLens Source="ms-appx:///Assets/Images/sl24_anchor.jpg" Zoom="{Binding Shell.Inspector.Macro.Zoom}"
+            <ctl:MacroLens Source="{StaticResource PartPhoto}" Zoom="{Binding Shell.Inspector.Macro.Zoom}"
                            X="{Binding Shell.Inspector.Macro.X}" Y="{Binding Shell.Inspector.Macro.Y}">
               <Ellipse Width="56" Height="56" StrokeThickness="1" ctl:Ink.Stroke="{Binding Shell.Inspector.Macro.RingTone}" />
               <Border HorizontalAlignment="Left" VerticalAlignment="Top" Margin="{StaticResource Space150Thickness}" Padding="{StaticResource Space100HorizontalThickness}"
-                      Background="{ThemeResource InverseSurfaceBrush}" CornerRadius="{StaticResource Radius050CornerRadius}">
+                      Background="{ThemeResource SurfaceInverseBrush}" CornerRadius="{StaticResource Radius050CornerRadius}">
                 <TextBlock Text="{Binding Shell.Inspector.Macro.Label}" Style="{StaticResource LabelSmall}" FontFamily="{StaticResource MonoFontFamily}"
-                           Foreground="{ThemeResource InverseOnSurfaceBrush}" />
+                           Foreground="{ThemeResource OnSurfaceInverseBrush}" />
               </Border>
               <ProgressBar IsIndeterminate="True" VerticalAlignment="Bottom" Visibility="{Binding Shell.Inspector.Scanning}" AutomationProperties.Name="Scanning" />
             </ctl:MacroLens>
@@ -396,7 +406,7 @@
               </StackPanel>
             </Grid>
 
-            <utu:CardContentControl Style="{StaticResource FilledCardContentControlStyle}" IsTabStop="False">
+            <utu:CardContentControl Style="{StaticResource FilledCardContentControlStyle}" IsTabStop="False" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
               <StackPanel Padding="{StaticResource Space200Thickness}" Spacing="{StaticResource Space100}">
                 <Grid>
                   <TextBlock Text="READING" Style="{StaticResource LabelSmall}" FontFamily="{StaticResource MonoFontFamily}" Foreground="{ThemeResource OnSurfaceVariantBrush}" />
@@ -475,7 +485,7 @@
               <TextBlock Text="{Binding Shell.Inspector.LoadCheck.Title}" Style="{StaticResource HeadlineSmall}" FontWeight="Bold" TextWrapping="WrapWholeWords" />
               <TextBlock Text="{Binding Shell.Inspector.LoadCheck.Body}" Style="{StaticResource BodyMedium}" Foreground="{ThemeResource OnSurfaceVariantBrush}" TextWrapping="WrapWholeWords" />
             </StackPanel>
-            <utu:CardContentControl Style="{StaticResource FilledCardContentControlStyle}" IsTabStop="False">
+            <utu:CardContentControl Style="{StaticResource FilledCardContentControlStyle}" IsTabStop="False" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
               <StackPanel Padding="{StaticResource Space200Thickness}" Spacing="{StaticResource Space150}">
                 <Grid>
                   <TextBlock Text="SAFETY FACTOR @ 80 kN" Style="{StaticResource LabelSmall}" FontFamily="{StaticResource MonoFontFamily}" Foreground="{ThemeResource OnSurfaceVariantBrush}" />
@@ -551,7 +561,7 @@
               <TextBlock Grid.Row="3" Text="Signed" Style="{StaticResource BodyMedium}" Foreground="{ThemeResource OnSurfaceVariantBrush}" />
               <TextBlock Grid.Row="3" Text="{Binding Shell.Inspector.Release.SignedText}" Style="{StaticResource LabelLarge}" FontFamily="{StaticResource MonoFontFamily}" HorizontalAlignment="Right" />
             </Grid>
-            <utu:CardContentControl Style="{StaticResource FilledCardContentControlStyle}" IsTabStop="False" Visibility="{Binding Shell.Inspector.Release.Signing}">
+            <utu:CardContentControl Style="{StaticResource FilledCardContentControlStyle}" IsTabStop="False" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Visibility="{Binding Shell.Inspector.Release.Signing}">
               <StackPanel Padding="{StaticResource Space200Thickness}" Spacing="{StaticResource Space100}">
                 <TextBlock Text="When you sign" Style="{StaticResource TitleSmall}" />
                 <ItemsControl ItemsSource="{Binding Shell.Inspector.Release.SignLines}" IsTabStop="False">
@@ -564,7 +574,7 @@
                 </ItemsControl>
               </StackPanel>
             </utu:CardContentControl>
-            <utu:CardContentControl Style="{StaticResource FilledCardContentControlStyle}" IsTabStop="False" Visibility="{Binding Shell.Inspector.Release.Submitted}">
+            <utu:CardContentControl Style="{StaticResource FilledCardContentControlStyle}" IsTabStop="False" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Visibility="{Binding Shell.Inspector.Release.Submitted}">
               <StackPanel Orientation="Horizontal" Padding="{StaticResource Space200Thickness}" Spacing="{StaticResource Space150}">
                 <Viewbox Width="28" Height="28" VerticalAlignment="Center">
                   <Path Data="{StaticResource IconCheckData}" Style="{StaticResource StrokeIconStyle}" StrokeThickness="2" ctl:Ink.Stroke="{Binding Shell.Inspector.Release.TitleTone}" />

@@ -1,4 +1,3 @@
-using Microsoft.UI.Xaml.Media.Imaging;
 using Proof.Domain;
 
 namespace Proof.Controls;
@@ -16,7 +15,10 @@ public partial class MacroLens : Grid
     public MacroLens()
     {
         _image.RenderTransform = _shift;
-        Children.Insert(0, _image);
+        // A Canvas host: a Grid would clip the oversized image to its layout slot before the shift moves it.
+        var host = new Canvas();
+        host.Children.Add(_image);
+        Children.Insert(0, host);
         SizeChanged += (_, _) => Place();
     }
 

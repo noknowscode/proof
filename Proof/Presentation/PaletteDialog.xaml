@@ -5,6 +5,7 @@
                xmlns:domain="using:Proof.Domain"
                xmlns:ctl="using:Proof.Controls"
                Style="{StaticResource SheetDialogStyle}"
+               Title="Commands"
                AutomationProperties.Name="Command palette">
   <!-- Prototype "command palette": filter field over grouped commands. ↑/↓ move, Enter runs, Esc closes (ContentDialog). -->
   <Grid Width="512" RowSpacing="{StaticResource Space100}">

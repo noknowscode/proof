@@ -15,6 +15,8 @@ public interface IMotion
     bool Reduced { get; }
     void SetReduced(bool reduced);
     event EventHandler? Changed;
+    /// <summary>The current setting, then every change, for MVUX feeds.</summary>
+    IAsyncEnumerable<bool> Watch(CancellationToken ct);
 }
 
 public sealed class Motion : IMotion
@@ -30,6 +32,22 @@ public sealed class Motion : IMotion
         if (Reduced == reduced) return;
         Reduced = reduced;
         Changed?.Invoke(this, EventArgs.Empty);
+    }
+
+    public async IAsyncEnumerable<bool> Watch([EnumeratorCancellation] CancellationToken ct)
+    {
+        var channel = Channel.CreateUnbounded<bool>();
+        void OnChanged(object? sender, EventArgs e) => channel.Writer.TryWrite(Reduced);
+        Changed += OnChanged;
+        try
+        {
+            yield return Reduced;
+            await foreach (var r in channel.Reader.ReadAllAsync(ct)) yield return r;
+        }
+        finally
+        {
+            Changed -= OnChanged;
+        }
     }
 }
 
