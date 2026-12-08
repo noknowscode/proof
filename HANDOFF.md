@@ -1,13 +1,13 @@
 # HANDOFF — Proof (SL24 rigging inspection workbench)
 
 Resume from this file in a Claude Code session **rooted in this folder** (so `.mcp.json` loads `uno` and `uno-app`).
-Kickoff: "Resume from HANDOFF.md. Build SPEC.md plan step 4 onward."
+Kickoff: "Resume from HANDOFF.md. Build SPEC.md plan step 5 onward."
 
 ## Source of truth
 - `SPEC.md`: architecture, design, interaction and graph briefs, plan, quality gates.
 - The prototype: the `Workbench` artboard on the "SL24 Part Inspection" design canvas (claude.ai artifact). Every behaviour in SPEC exists there and runs.
 
-## State (2026-12-08)
+## State (2026-12-08, before step 4)
 - Scaffold: Uno.Sdk 7.0.22, .NET 10, desktop + WebAssembly, Skia renderer, Material + Toolkit + MVUX + Navigation + ThemeService + Dsp.
 - **Domain done** (`Proof.Domain`, no Uno references):
   - the catalogue (8 points, 2 parts, queue, tools);
@@ -29,8 +29,27 @@ Kickoff: "Resume from HANDOFF.md. Build SPEC.md plan step 4 onward."
   - The desktop head was launched on Linux X11: the Archivo and Space Mono fonts render and the region navigation works.
 - Default theme is Dark (`App.xaml` `RequestedTheme`). The theme toggle arrives with `IThemeService` in step 4.
 
+## Step 4 done (2026-12-08, commits f3d4c0a, 7894c44, dd83f9e; CI green; repo public on GitHub)
+- Shell pieces:
+  - `Controls/RailItem.cs` + `Themes/RailItem.xaml`: the inspection-frame rail (brackets, construction marks, anchors, tooltips, badge).
+  - Header: palette button, theme button, inspector toggle.
+  - `!Palette` (ResultDataViewMap, returns a `PaletteCommand`) and `!Keys` dialogs, both built on `Controls/ShellDialog`.
+- Verified on the desktop head through the App MCP:
+  - rail select → Records/Tools;
+  - QUEUE toggle;
+  - palette filter + Enter + Esc;
+  - palette → Records/Tools stays inside the shell;
+  - keys sheet in both themes;
+  - theme toggle;
+  - Reset.
+- Gates: lint 0 gating hits, 22 tests pass, the Release desktop build has 0 warnings.
+- Fixes found at runtime:
+  - Shell navigation from MainModel must use `qualifier: Qualifiers.Nested`, because MainModel's navigator is the outer Frame. A bare route replaced the whole shell.
+  - A ContentDialog follows the Application theme, so ShellDialog copies the window content's ActualTheme.
+  - A style-setter Foreground resolves at app scope, so the sheet title uses a TitleTemplate.
+  - Material ContentDialog content is about 512 px wide.
+
 ## Next (SPEC Implementation Plan)
-4. Shell: RailItem style (the TabBarItem template is the inspection-frame rail from SPEC Design Brief), header palette/save/inspector toggle, `!Palette` and `!Keys` dialogs, KeyboardAccelerators, theme toggle.
 5. InspectPage: queue, photo + hotspots, point strip, inspector step templates, action bar, HoldButton (pointer capture), toasts + undo, rework.
 6. PartViewport (`SKCanvasElement`): port `draw`/`drawModel`/`frame` from the prototype, drag + inertia, scan transition, loupe.
 7. Records/Tools from RecordStore (Uno.Extensions.Storage, add the `Storage` UnoFeature), WASM reload persistence.
@@ -47,5 +66,16 @@ Kickoff: "Resume from HANDOFF.md. Build SPEC.md plan step 4 onward."
 - Should the icon set stay as the prototype's authored stroke icons, or move to Fluent System Icons? The rule prefers an open set, but the rail's anchor points are tied to the authored vertices.
 - Native Android/iOS heads are omitted in v1.
 - The Dsp task regenerates `ColorPaletteOverride.xaml` from the JSON at build time. It logged a one-off "uno.themes.winui.markup not in cache" warning on first regeneration; later builds are clean.
-- The App MCP runtime verification (`uno-verify`) has not run yet. It needs this rooted Windows session.
-- No remote or CI yet. Push to GitHub and add CI before building screen 2 (a scaffolding rule).
+- **KeyboardAccelerators (Ctrl K, [, ], ?) are unverified.**
+  - `uno_app_key_press` skips the accelerator pipeline.
+  - A posted WM_KEYDOWN for `[` didn't toggle either.
+  - Next: verify by hand, or by SendInput with the user's OK. If they really fail, look at TabBarItem accelerators and the key codes 219/221/191.
+- The theme icon is a Fluent glyph (E706), which mixes icon sets.
+- The queue and inspector toggles have no panes until step 5.
+- The save indicator is deferred to step 7 (RecordStore).
+- Rail motion ignores reduced motion: UISettings.AnimationsEnabled is hardcoded to true on Skia desktop.
+- The LockOn overshoot is approximated with BackEase.
+- RESET is 64 px tall; the prototype uses 48.
+- Every MainPage.xaml edit is a Hot Reload rude edit, so each needs a restart.
+- The public repo exposes the commit author email.
+- `Updates-12-8/` is untracked and wasn't created in this session. Ask the user what it is.
