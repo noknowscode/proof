@@ -1,0 +1,155 @@
+using Proof.Domain;
+
+namespace Proof.Tests;
+
+/// <summary>Workbench transitions and projections, walked the way the prototype's runtime flow walks them.</summary>
+public class WorkbenchTests
+{
+    private static readonly DateTimeOffset At = new(2026, 12, 8, 14, 20, 0, TimeSpan.FromHours(-5));
+
+    private static WorkbenchState Open(int part = 0) => WorkbenchRules.OpenPart(WorkbenchRules.Fresh(), part);
+
+    private static WorkbenchState Scanned(int part = 0)
+    {
+        var s = WorkbenchRules.BeginScan(Open(part));
+        s = WorkbenchRules.CompleteScan(s, part, At);
+        return WorkbenchRules.Advance(s, 2);
+    }
+
+    /// <summary>Captures and decides every open point with the suggested verdict.</summary>
+    private static WorkbenchState RecordAll(WorkbenchState s, bool passAll = false)
+    {
+        var part = s.Active!.Value;
+        while (s.Current!.OpenCount > 0)
+        {
+            var i = s.Current.Selected;
+            s = WorkbenchRules.CompleteCapture(WorkbenchRules.BeginCapture(s), part, i, At);
+            var r = s.Current!.Reads[i]!.Value;
+            s = WorkbenchRules.Decide(s, passAll || Catalog.Points[i].InTolerance(r) ? Verdict.Pass : Verdict.Fail, At);
+        }
+        return s;
+    }
+
+    [Test]
+    public void Scan_records_the_id_mark_logs_and_toasts()
+    {
+        var s = WorkbenchRules.CompleteScan(WorkbenchRules.BeginScan(Open()), 0, At);
+        s.Current!.Scanned.Should().BeTrue();
+        s.Busy.Should().Be(Busy.None);
+        s.Toast!.Text.Should().Be("Serial C4-00917 matches WO-4471");
+        s.Events[0].Text.Should().Be("Scanned serial C4-00917 · grade 3.60");
+        WorkbenchView.Inspector(s).Actions.Single().Id.Should().Be(ActionId.Begin);
+    }
+
+    [Test]
+    public void Capture_for_a_point_no_longer_selected_is_dropped()
+    {
+        var s = WorkbenchRules.BeginCapture(Scanned());
+        var asked = s.Current!.Selected;
+        s = WorkbenchRules.PickPoint(s, (asked + 1) % 8);
+        s.Busy.Should().Be(Busy.None);
+        WorkbenchRules.CompleteCapture(s, 0, asked, At).Current!.Reads[asked].Should().BeNull();
+    }
+
+    [Test]
+    public void Failed_bolt_C_skips_to_hold_and_load_check_stays_optional()
+    {
+        var s = RecordAll(Scanned());
+        s.Current!.Status[2].Should().Be(PointStatus.Fail);
+        s.Current.MaxStep.Should().Be(4);
+        var v = WorkbenchView.Inspector(s);
+        v.Actions.Single().Id.Should().Be(ActionId.RecordHold);
+        v.Hint.Should().Be("A FAILED POINT HOLDS THE PART · PROOF TEST OPTIONAL");
+        WorkbenchView.StageOf(s.Current).Stage.Should().Be("HOLD · TO SIGN");
+    }
+
+    [Test]
+    public void Undo_restores_the_decision_before_it()
+    {
+        var s = Scanned();
+        var i = s.Current!.Selected;
+        s = WorkbenchRules.CompleteCapture(WorkbenchRules.BeginCapture(s), 0, i, At);
+        var before = s.Current!;
+        s = WorkbenchRules.Decide(s, Verdict.Fail, At);
+        s.Toast!.CanUndo.Should().BeTrue();
+        WorkbenchView.Shell(s, "Inspect").HasUndo.Should().BeTrue();
+        s = WorkbenchRules.Undo(s, At);
+        s.Current.Should().Be(before);
+        s.Toast.Should().BeNull();
+        s.Events[0].Text.Should().Be("Undid last decision");
+    }
+
+    [Test]
+    public void Proof_test_on_the_held_part_reads_1_48_and_what_if_1_73()
+    {
+        var s = WorkbenchRules.Advance(RecordAll(Scanned()), 3);
+        s.Mode.Should().Be(ViewMode.Stress);
+        s = WorkbenchRules.CompleteTest(WorkbenchRules.BeginTest(s, whatIf: false), 0, At);
+        s.Current!.SafetyFactor.Should().BeApproximately(1.48, 0.005);
+        WorkbenchView.Inspector(s).LoadCheck!.Title.Should().Be("Held for Bolt C");
+        s = WorkbenchRules.CompleteTest(WorkbenchRules.BeginTest(s, whatIf: true), 0, At);
+        WorkbenchView.Inspector(s).LoadCheck!.Big.Should().Be("1.73");
+        s.Current!.SafetyFactor.Should().BeApproximately(1.48, 0.005, "a what-if is shown, never recorded");
+        WorkbenchView.Inspector(WorkbenchRules.ShowAsFound(s)).LoadCheck!.Tag.Should().Be("AS FOUND");
+    }
+
+    [Test]
+    public void Rework_reopens_bolt_C_and_reads_near_nominal()
+    {
+        var s = WorkbenchRules.Advance(RecordAll(Scanned()), 4);
+        s = WorkbenchRules.Rework(s, At);
+        s.Current!.Step.Should().Be(2);
+        s.Current.Selected.Should().Be(2);
+        s.Toast!.Text.Should().Be("Rework issued · re-inspect Bolt C");
+        s = WorkbenchRules.CompleteCapture(WorkbenchRules.BeginCapture(s), 0, 2, At);
+        s.Current!.Reads[2].Should().Be(Catalog.ReworkedReading(2));
+    }
+
+    [Test]
+    public void Clean_path_on_C5_signs_a_release()
+    {
+        var s = RecordAll(Scanned(1), passAll: true);
+        s = WorkbenchRules.Advance(s, 3);
+        s = WorkbenchRules.CompleteTest(WorkbenchRules.BeginTest(s, false), 1, At);
+        s.Current!.Proof.Should().Be(ProofResult.Held);
+        s = WorkbenchRules.Advance(s, 4);
+        WorkbenchView.Inspector(s).Actions.Single().Label.Should().Be("Sign release");
+        s = WorkbenchRules.Sign(s, At);
+        s.Current!.IsSigned.Should().BeTrue();
+        s.Toast!.Text.Should().Be("Released for service · record signed");
+        var stage = WorkbenchView.Stage(s);
+        stage.ShowStamp.Should().BeTrue();
+        stage.StampWord.Should().Be("RELEASED");
+        WorkbenchView.Inspector(s).Actions.Single().Label.Should().Be("Next anchor");
+    }
+
+    [Test]
+    public void Next_part_after_both_signed_closes_the_stage()
+    {
+        var s = Open() with { Parts = [InspectionRules.Fresh() with { Signed = At }, InspectionRules.Fresh() with { Signed = At }] };
+        WorkbenchRules.NextPart(s).Active.Should().BeNull();
+        WorkbenchView.Empty(s, new DateOnly(2026, 12, 8)).Title.Should().Be("Today’s anchors are signed.");
+    }
+
+    [Test]
+    public void Empty_state_counts_down_the_day()
+    {
+        var s = WorkbenchRules.Fresh();
+        var e = WorkbenchView.Empty(s, new DateOnly(2026, 12, 8));
+        e.Title.Should().Be("Two anchors due today.");
+        e.Cta.Should().Be("Start C4-00917");
+        e.Date.Should().Be("TUESDAY · DEC 08");
+    }
+
+    [Test]
+    public void Stress_mode_needs_every_point_recorded()
+    {
+        var s = Scanned();
+        WorkbenchRules.SetMode(s, ViewMode.Stress).Mode.Should().Be(ViewMode.Photo);
+        WorkbenchRules.CycleMode(WorkbenchRules.CycleMode(s)).Mode.Should().Be(ViewMode.Photo);
+    }
+
+    [Test]
+    public void Nice_name_keeps_the_bolt_letter_capital() =>
+        WorkbenchView.NiceName("BOLT C").Should().Be("Bolt C");
+}

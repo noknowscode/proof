@@ -20,6 +20,8 @@ public sealed record Inspection
     public double? SafetyFactor { get; init; }
     /// <summary>The last test shown was the re-torque what-if (failed bolts treated as passed).</summary>
     public bool WhatIf { get; init; }
+    /// <summary>Result of the test on screen (the recorded run, or the what-if); null while none has been shown.</summary>
+    public ProofResult? Shown { get; init; }
     public ImmutableHashSet<int> Reworked { get; init; } = [];
     public DateTimeOffset? Signed { get; init; }
 
@@ -65,7 +67,7 @@ public static class InspectionRules
             Status = status,
             Selected = next >= 0 ? next : i.Selected,
             MaxStep = maxStep,
-            Proof = null, SafetyFactor = null, WhatIf = false,
+            Proof = null, SafetyFactor = null, WhatIf = false, Shown = null,
         };
     }
 
@@ -100,8 +102,8 @@ public static class InspectionRules
     {
         var result = safetyFactor >= Catalog.MinSafetyFactor ? ProofResult.Held : ProofResult.Low;
         return whatIf
-            ? i with { WhatIf = true }
-            : i with { Proof = result, SafetyFactor = safetyFactor, WhatIf = false, MaxStep = Math.Max(i.MaxStep, 4) };
+            ? i with { WhatIf = true, Shown = result }
+            : i with { Proof = result, SafetyFactor = safetyFactor, WhatIf = false, Shown = result, MaxStep = Math.Max(i.MaxStep, 4) };
     }
 
     /// <summary>Statuses the stress model sees: a what-if treats failed bolts as re-torqued.</summary>
@@ -121,10 +123,13 @@ public static class InspectionRules
         return i with
         {
             Status = status, Reads = reads, Reworked = set,
-            Proof = null, SafetyFactor = null, WhatIf = false,
+            Proof = null, SafetyFactor = null, WhatIf = false, Shown = null,
             Step = 2, MaxStep = 2, Selected = open >= 0 ? open : 0,
         };
     }
+
+    /// <summary>Back from a what-if to the recorded (as found) result.</summary>
+    public static Inspection ShowAsFound(Inspection i) => i with { WhatIf = false, Shown = i.Proof };
 
     public static Inspection Sign(Inspection i, DateTimeOffset at) => i.IsSigned ? i : i with { Signed = at };
 
