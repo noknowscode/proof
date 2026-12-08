@@ -4,6 +4,7 @@
       xmlns:uen="using:Uno.Extensions.Navigation.UI"
       xmlns:utu="using:Uno.Toolkit.UI"
       xmlns:ctl="using:Proof.Controls"
+      xmlns:ut="using:Uno.Themes"
       Background="{ThemeResource BackgroundBrush}">
   <!-- Shell (SPEC Architecture Brief): header · rail · content region. The queue and inspector panes join in plan step 5;
        QueueOpen / InspectorOpen already live on MainModel and drive the rail and header toggles. -->
@@ -45,7 +46,7 @@
                  AutomationProperties.Name="Work order" />
 
       <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="{StaticResource Space100}" VerticalAlignment="Center">
-        <Button Style="{StaticResource OutlinedButtonStyle}" Command="{Binding OpenPalette}" MinHeight="36" Width="280"
+        <Button Style="{StaticResource OutlinedButtonStyle}" Command="{Binding OpenPalette}" MinHeight="36" Width="280" MinWidth="280"
                 HorizontalContentAlignment="Stretch" KeyboardAcceleratorPlacementMode="Hidden"
                 AutomationProperties.Name="Open command palette">
           <Button.KeyboardAccelerators>
@@ -61,7 +62,7 @@
               <Path Data="{StaticResource IconSearchData}" Style="{StaticResource StrokeIconStyle}" />
             </Viewbox>
             <TextBlock Grid.Column="1" Text="Jump to a view or action" Style="{StaticResource BodyMedium}"
-                       Foreground="{ThemeResource OnSurfaceVariantBrush}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                       Foreground="{ThemeResource OnSurfaceVariantBrush}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
             <ContentControl Grid.Column="2" Content="Ctrl K" Style="{StaticResource KeycapStyle}" VerticalAlignment="Center" />
           </Grid>
         </Button>
@@ -77,6 +78,12 @@
           <ToggleButton.KeyboardAccelerators>
             <KeyboardAccelerator Key="221" />
           </ToggleButton.KeyboardAccelerators>
+          <!-- Material's icon toggle swaps to AlternateContent when checked: open = the same icon in lit ink -->
+          <ut:ControlExtensions.AlternateContent>
+            <Viewbox Width="20" Height="20">
+              <Path Data="{StaticResource IconPanelData}" Style="{StaticResource StrokeIconStyle}" Stroke="{ThemeResource OnSurfaceBrush}" />
+            </Viewbox>
+          </ut:ControlExtensions.AlternateContent>
           <Viewbox Width="20" Height="20">
             <Path Data="{StaticResource IconPanelData}" Style="{StaticResource StrokeIconStyle}" />
           </Viewbox>
@@ -93,7 +100,9 @@
         <RowDefinition Height="Auto" />
       </Grid.RowDefinitions>
 
-      <utu:TabBar Orientation="Vertical" uen:Region.Attached="True" AutomationProperties.Name="Sections">
+      <!-- TabBarListPanel shares the bar's height evenly between items, so each bar is sized to its 64 px cells.
+           No VerticalTabBarStyle: it paints a tinted surface behind the cells that Background does not override; the rail cells draw every state themselves. -->
+      <utu:TabBar Height="256" Background="{ThemeResource BackgroundBrush}" Orientation="Vertical" uen:Region.Attached="True" ItemContainerStyle="{StaticResource RailItemStyle}" AutomationProperties.Name="Sections">
         <ctl:RailItem Content="QUEUE" IconData="{StaticResource IconQueueData}" Anchors="{StaticResource RailQueueAnchors}" Variant="Guide"
                       IsSelectable="False" IsToggleOn="{Binding QueueOpen}" Command="{Binding ToggleQueue}"
                       Tip="Queue panel" Shortcut="[" AutomationProperties.Name="Queue panel" KeyboardAcceleratorPlacementMode="Hidden">
@@ -110,7 +119,7 @@
                       AutomationProperties.Name="{Binding Rail.ToolsName}" />
       </utu:TabBar>
 
-      <utu:TabBar Grid.Row="2" Orientation="Vertical" AutomationProperties.Name="Help">
+      <utu:TabBar Grid.Row="2" Height="128" Background="{ThemeResource BackgroundBrush}" Orientation="Vertical" ItemContainerStyle="{StaticResource RailItemStyle}" AutomationProperties.Name="Help">
         <ctl:RailItem Content="KEYS" IconData="{StaticResource IconKeysData}" Anchors="{StaticResource RailKeysAnchors}" Variant="Quadrants"
                       IsSelectable="False" Command="{Binding ShowKeys}" Tip="Keyboard shortcuts" Shortcut="?"
                       AutomationProperties.Name="Keyboard shortcuts" KeyboardAcceleratorPlacementMode="Hidden">
@@ -118,7 +127,7 @@
             <KeyboardAccelerator Modifiers="Shift" Key="191" />
           </ctl:RailItem.KeyboardAccelerators>
         </ctl:RailItem>
-        <ctl:RailItem Content="RESET" Variant="TextOnly" Height="48" IsSelectable="False" Command="{Binding Reset}"
+        <ctl:RailItem Content="RESET" Variant="TextOnly" IsSelectable="False" Command="{Binding Reset}"
                       Tip="Reset the demo" AutomationProperties.Name="Reset demo" />
       </utu:TabBar>
     </Grid>
