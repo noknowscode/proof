@@ -153,3 +153,29 @@ public class WorkbenchTests
     public void Nice_name_keeps_the_bolt_letter_capital() =>
         WorkbenchView.NiceName("BOLT C").Should().Be("Bolt C");
 }
+
+public class CameraTests
+{
+    [Test]
+    public void Home_pose_puts_the_model_origin_at_the_frame_centre()
+    {
+        var (x, y, _) = new Camera(Pose.Home).Project(0, 0, 0);
+        x.Should().BeApproximately(Camera.Cx, 0.01f);
+        y.Should().BeApproximately(Camera.Cy, 0.01f);
+    }
+
+    [Test]
+    public void Pitch_stops_at_the_limit()
+    {
+        Pose.Home.Rotate(0, 10).Pitch.Should().Be(Pose.PitchLimit);
+        Pose.Home.Rotate(0, -10).Pitch.Should().Be(-Pose.PitchLimit);
+    }
+
+    [Test]
+    public void Bucket_reaches_past_yield_only_near_proof_load()
+    {
+        var f = StressModel.Evaluate([.. Enumerable.Repeat(PointStatus.Pass, 8)]);
+        Camera.Bucket((float)f.Max, 0).Should().Be(0);
+        Camera.Bucket((float)f.Max, Catalog.ProofLoadKn).Should().BeGreaterThan(5);
+    }
+}

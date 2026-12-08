@@ -7,8 +7,11 @@ namespace Proof.Presentation;
 /// The Inspect stage (SPEC Architecture Brief → Models): the empty state, step segments, view modes, the photo with its
 /// hotspots and the point strip. It reads the workbench store and sends every change back to it (single writer).
 /// </summary>
-public partial record InspectModel(INavigator Navigator, IWorkbench Bench, IClock Clock)
+public partial record InspectModel(INavigator Navigator, IWorkbench Bench, IClock Clock, IMotion Motion)
 {
+    /// <summary>Reduced motion for the part viewport: no scan sweep, inertia or pulse.</summary>
+    public IFeed<bool> ReducedMotion => Feed.AsyncEnumerable(Motion.Watch);
+
     public IFeed<InspectView> View => Feed.AsyncEnumerable(Bench.Watch).Select(s =>
         new InspectView(s.Current is not null, WorkbenchView.Empty(s, DateOnly.FromDateTime(Clock.Now.LocalDateTime)), WorkbenchView.Stage(s)));
 

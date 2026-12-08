@@ -140,6 +140,10 @@ public sealed record StageView(string Serial, string Location, string Hint, Immu
     public Tone StampTone => StampBad ? Tone.Bad : Tone.Text;
     public string LoadText => $"{Load:0} kN";
     public string ModeText => Mode switch { ViewMode.Wire => "WIREFRAME", ViewMode.Stress => "STRESS", _ => "PHOTO" };
+    /// <summary>Point status for the part viewport's anchors and stress field; empty when no part is open.</summary>
+    public ImmutableArray<PointStatus> Status { get; init; } = [];
+    /// <summary>The selected point while recording (step 2), else -1.</summary>
+    public int Selected { get; init; } = -1;
 }
 
 public sealed record EmptyView(string Date, string Title, string Body, string Cta, int CtaPart);
@@ -449,6 +453,10 @@ public static class WorkbenchView
             dcs switch { Decision.Hold => "ON HOLD", Decision.Refer => "REFERRED", _ => "RELEASED" },
             p?.Signed is { } at ? $"SL24-{Catalog.Parts[a].Serial} · {Stamp(at).ToUpperInvariant()}" : "",
             dcs != Decision.Clear, mode == ViewMode.Stress && p is not null, s.Load,
-            $"SL24 kinetic anchor, {Catalog.Parts[a].Location}: lock-wired cap screws, engraved barcode, orange jam nut");
+            $"SL24 kinetic anchor, {Catalog.Parts[a].Location}: lock-wired cap screws, engraved barcode, orange jam nut")
+        {
+            Status = p?.Status ?? [],
+            Selected = p is { Step: 2 } ? p.Selected : -1,
+        };
     }
 }
