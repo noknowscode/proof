@@ -51,14 +51,35 @@
     <!-- ===== stage ===== -->
     <Grid Visibility="{Binding View.HasPart}">
       <Grid.RowDefinitions>
-        <RowDefinition Height="56" />
+        <RowDefinition Height="Auto" />
         <RowDefinition Height="*" />
         <RowDefinition Height="Auto" />
       </Grid.RowDefinitions>
 
-      <!-- step segments · view modes · loupe -->
-      <Grid Padding="{StaticResource Space300HorizontalThickness}" BorderBrush="{ThemeResource OutlineVariantBrush}" BorderThickness="0,0,0,1">
-        <ItemsControl ItemsSource="{Binding View.Stage.Steps}" IsTabStop="False" VerticalAlignment="Center" AutomationProperties.Name="Inspection steps">
+      <!-- Part switcher (tablet and phone, where the queue pane is hidden: design Tablet/Phone) · step segments · view modes
+           and loupe. On a phone the modes drop to their own line under the steps. -->
+      <Grid Padding="{StaticResource Space300HorizontalThickness}" MinHeight="56" BorderBrush="{ThemeResource OutlineVariantBrush}" BorderThickness="0,0,0,1">
+        <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+        <ItemsControl ItemsSource="{Binding View.Parts}" IsTabStop="False" Margin="{StaticResource Space150TopThickness}" AutomationProperties.Name="Part"
+                      Visibility="{utu:Responsive Narrow=Visible, Widest=Collapsed}">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="{StaticResource Space100}" /></ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate>
+              <Button Style="{StaticResource ActionOutlinedStyle}" MinHeight="40" Padding="{StaticResource Space150HorizontalThickness}"
+                      ctl:Ink.Border="{Binding Frame}" Command="{utu:AncestorBinding AncestorType=Page, Path=DataContext.Start}" CommandParameter="{Binding Part}"
+                      AutomationProperties.Name="{Binding Aria}">
+                <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space100}">
+                  <TextBlock Text="{Binding Serial}" Style="{StaticResource LabelLarge}" FontFamily="{StaticResource MonoFontFamily}" />
+                  <TextBlock Text="{Binding Stage}" Style="{StaticResource LabelSmall}" FontFamily="{StaticResource MonoFontFamily}" ctl:Ink.Foreground="{Binding StageTone}" VerticalAlignment="Center" />
+                </StackPanel>
+              </Button>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+        <ItemsControl Grid.Row="1" MinHeight="56" ItemsSource="{Binding View.Stage.Steps}" IsTabStop="False" VerticalAlignment="Center" AutomationProperties.Name="Inspection steps">
           <ItemsControl.ItemsPanel>
             <ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="{StaticResource Space050}" /></ItemsPanelTemplate>
           </ItemsControl.ItemsPanel>
@@ -78,7 +99,8 @@
           </ItemsControl.ItemTemplate>
         </ItemsControl>
 
-        <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space100}" HorizontalAlignment="Right" VerticalAlignment="Center">
+        <StackPanel Grid.Row="{utu:Responsive Narrow=2, Normal=1}" Orientation="Horizontal" Spacing="{StaticResource Space100}"
+                    HorizontalAlignment="{utu:Responsive Narrow=Left, Normal=Right}" VerticalAlignment="Center">
           <ItemsControl ItemsSource="{Binding View.Stage.Modes}" IsTabStop="False" AutomationProperties.Name="View">
             <ItemsControl.ItemsPanel>
               <ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="{StaticResource Space050}" /></ItemsPanelTemplate>
@@ -222,7 +244,7 @@
       <!-- point strip -->
       <ItemsRepeater Grid.Row="2" ItemsSource="{Binding View.Stage.Spots}" Margin="{StaticResource Space300Thickness}" AutomationProperties.Name="Inspection points">
         <ItemsRepeater.Layout>
-          <UniformGridLayout MaximumRowsOrColumns="8" MinItemWidth="52" MinColumnSpacing="4" ItemsStretch="Fill" />
+          <UniformGridLayout MaximumRowsOrColumns="{utu:Responsive Narrow=4, Normal=8}" MinItemWidth="52" MinColumnSpacing="4" MinRowSpacing="4" ItemsStretch="Fill" />
         </ItemsRepeater.Layout>
         <ItemsRepeater.ItemTemplate>
           <DataTemplate>

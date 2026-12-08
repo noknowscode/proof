@@ -5,7 +5,8 @@
       xmlns:utu="using:Uno.Toolkit.UI"
       xmlns:svc="using:Proof.Services"
       Background="{ThemeResource BackgroundBrush}">
-  <Grid Padding="{StaticResource Space600Thickness}" RowSpacing="{StaticResource Space300}">
+  <!-- xaml-lint: allow spacing - {utu:Responsive} takes literal values: 16 / 32 / 48 = Space200 / Space400 / Space600 (design mainPad) -->
+  <Grid Padding="{utu:Responsive Narrow=16, Normal=32, Widest=48}" RowSpacing="{StaticResource Space300}">
     <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="*" /></Grid.RowDefinitions>
     <StackPanel Spacing="{StaticResource Space100}">
       <TextBlock Text="TOOLS · CALIBRATION" Style="{StaticResource LabelLarge}" FontFamily="{StaticResource MonoFontFamily}" Foreground="{ThemeResource OnPrimaryContainerBrush}" />

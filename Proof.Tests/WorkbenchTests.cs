@@ -242,3 +242,22 @@ public class RecordSnapshotTests
         rows[0].Signed.Should().Be("NOT SIGNED");
     }
 }
+
+public class ScanProjectionTests
+{
+    [Test]
+    public void Shell_and_stage_project_through_a_scan()
+    {
+        var at = DateTimeOffset.Now;
+        var s = WorkbenchRules.OpenPart(WorkbenchRules.Fresh(), 0);
+        s = WorkbenchRules.BeginScan(s);
+        s.Busy.Should().Be(Busy.Scanning);
+        _ = WorkbenchView.Shell(s, "Inspect");
+        _ = WorkbenchView.Stage(s);
+        s = WorkbenchRules.CompleteScan(s, 0, at);
+        _ = WorkbenchView.Shell(s, "Inspect");
+        _ = WorkbenchView.Stage(s);
+        _ = WorkbenchView.Records(s);
+        s.Parts[0].Scanned.Should().BeTrue();
+    }
+}

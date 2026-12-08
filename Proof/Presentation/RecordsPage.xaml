@@ -8,7 +8,8 @@
   <!-- The persisted record (SPEC plan 7): one card per inspected part, then the audit trail. Both feeds wait for the stored
        record to load; each FeedView sits inside its own section, so the section label stays put in every state. -->
   <ScrollViewer>
-    <StackPanel Padding="{StaticResource Space600Thickness}" Spacing="{StaticResource Space500}">
+    <!-- xaml-lint: allow spacing - {utu:Responsive} takes literal values: 16 / 32 / 48 = Space200 / Space400 / Space600 (design mainPad) -->
+    <StackPanel Padding="{utu:Responsive Narrow=16, Normal=32, Widest=48}" Spacing="{StaticResource Space500}">
       <StackPanel Spacing="{StaticResource Space100}">
         <TextBlock Text="RECORDS · WO-4471" Style="{StaticResource LabelLarge}" FontFamily="{StaticResource MonoFontFamily}" Foreground="{ThemeResource OnPrimaryContainerBrush}" />
         <TextBlock Text="Inspection records" Style="{StaticResource HeadlineMedium}" FontWeight="ExtraBold" />

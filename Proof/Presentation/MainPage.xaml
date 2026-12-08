@@ -10,12 +10,17 @@
   <!-- Shell (SPEC Architecture Brief): header · rail · queue · content region · inspector. The queue, inspector,
        breadcrumb and toast read MainModel.Shell, one projection of the workbench store. -->
   <Grid utu:SafeArea.Insets="VisibleBounds" uen:Region.Attached="True">
+    <!-- Bands (Toolkit defaults, SPEC plan 8): phone below 600, tablet 600 to 1080, desktop from 1080. Row 2 holds the
+         inspector and row 3 the section bar on a phone only; column 0 sizes to the rail, so it is 0 when the rail moves down.
+         {utu:Responsive} goes on elements, never on Row/ColumnDefinitions (they do not switch on Skia heads). -->
     <Grid.RowDefinitions>
       <RowDefinition Height="56" />
       <RowDefinition Height="*" />
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
     </Grid.RowDefinitions>
     <Grid.ColumnDefinitions>
-      <ColumnDefinition Width="64" />
+      <ColumnDefinition Width="Auto" />
       <ColumnDefinition Width="Auto" />
       <ColumnDefinition Width="*" />
       <ColumnDefinition Width="Auto" />
@@ -28,7 +33,7 @@
 
     <!-- ===== header: brand · breadcrumb · palette, theme, inspector toggle ===== -->
     <Border Grid.ColumnSpan="4" BorderBrush="{ThemeResource OutlineVariantBrush}" BorderThickness="0,0,0,1" />
-    <Border BorderBrush="{ThemeResource OutlineVariantBrush}" BorderThickness="0,0,1,1">
+    <Border Width="64" BorderBrush="{ThemeResource OutlineVariantBrush}" BorderThickness="0,0,1,1">
       <Border Width="24" Height="24" Background="{ThemeResource PrimaryBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"
               AutomationProperties.AccessibilityView="Raw">
         <Viewbox Width="24" Height="24">
@@ -48,11 +53,11 @@
       <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space100}" VerticalAlignment="Center">
         <TextBlock Text="PROOF" Style="{StaticResource TitleMedium}" FontWeight="ExtraBold" />
         <TextBlock Text="RIGGING INSPECTION" Style="{StaticResource LabelSmall}" FontFamily="{StaticResource MonoFontFamily}"
-                   Foreground="{ThemeResource OnSurfaceVariantBrush}" VerticalAlignment="Center" />
+                   Foreground="{ThemeResource OnSurfaceVariantBrush}" VerticalAlignment="Center" Visibility="{utu:Responsive Narrow=Collapsed, Wide=Visible}" />
       </StackPanel>
 
       <!-- breadcrumb: work order, then the open part and its step (or the section) -->
-      <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="{StaticResource Space100}" VerticalAlignment="Center" AutomationProperties.Name="Breadcrumb">
+      <StackPanel Grid.Column="1" Visibility="{utu:Responsive Narrow=Collapsed, Normal=Visible}" Orientation="Horizontal" Spacing="{StaticResource Space100}" VerticalAlignment="Center" AutomationProperties.Name="Breadcrumb">
         <TextBlock Text="{Binding WorkOrder.Number}" Style="{StaticResource LabelMedium}" FontFamily="{StaticResource MonoFontFamily}"
                    Foreground="{ThemeResource OnSurfaceVariantBrush}" VerticalAlignment="Center" />
         <ItemsControl ItemsSource="{Binding Shell.Crumbs}" IsTabStop="False">
@@ -75,7 +80,8 @@
         <TextBlock Text="{Binding Shell.SaveText}" Style="{StaticResource LabelMedium}" FontFamily="{StaticResource MonoFontFamily}"
                    ctl:Ink.Foreground="{Binding Shell.SaveTone}" VerticalAlignment="Center" Margin="{StaticResource Space150RightThickness}"
                    AutomationProperties.Name="{Binding Shell.SaveAria}" AutomationProperties.LiveSetting="Polite" />
-        <Button Style="{StaticResource OutlinedButtonStyle}" Command="{Binding OpenPalette}" MinHeight="36" Width="280" MinWidth="280"
+        <Button Style="{StaticResource OutlinedButtonStyle}" Command="{Binding OpenPalette}" MinHeight="36" Width="{utu:Responsive Normal=200, Widest=280}" MinWidth="0"
+                Visibility="{utu:Responsive Narrow=Collapsed, Normal=Visible}"
                 HorizontalContentAlignment="Stretch"
                 AutomationProperties.Name="Open command palette">
           <Grid ColumnSpacing="{StaticResource Space100}">
@@ -118,7 +124,9 @@
 
     <!-- ===== rail: inspection-frame cells (SPEC Design Brief). Destinations are a TabBar synced with the region;
          the queue toggle and footer items are non-selectable, so selecting them never navigates. ===== -->
-    <Grid Grid.Row="1" Background="{ThemeResource BackgroundBrush}" BorderBrush="{ThemeResource OutlineVariantBrush}" BorderThickness="0,0,1,0">
+    <!-- On a phone the rail becomes the bottom section bar (design Phone: 64 px, no left rail); KEYS and RESET live in the palette there. -->
+    <Grid Grid.Row="{utu:Responsive Narrow=3, Normal=1}" Grid.ColumnSpan="{utu:Responsive Narrow=4, Normal=1}" Width="{utu:Responsive Narrow=NaN, Normal=64}"
+          Background="{ThemeResource BackgroundBrush}" BorderBrush="{ThemeResource OutlineVariantBrush}" BorderThickness="{utu:Responsive Narrow='0,1,0,0', Normal='0,0,1,0'}">
       <Grid.RowDefinitions>
         <RowDefinition Height="Auto" />
         <RowDefinition Height="*" />
@@ -127,9 +135,10 @@
 
       <!-- TabBarListPanel shares the bar's height evenly between items, so each bar is sized to its 64 px cells.
            No VerticalTabBarStyle: it paints a tinted surface behind the cells that Background does not override; the rail cells draw every state themselves. -->
-      <utu:TabBar Height="256" Background="{ThemeResource BackgroundBrush}" Orientation="Vertical" uen:Region.Attached="True" ItemContainerStyle="{StaticResource RailItemStyle}" AutomationProperties.Name="Sections">
+      <utu:TabBar Height="{utu:Responsive Narrow=64, Normal=256}" Orientation="{utu:Responsive Narrow=Horizontal, Normal=Vertical}" HorizontalAlignment="Stretch"
+                  Background="{ThemeResource BackgroundBrush}" uen:Region.Attached="True" ItemContainerStyle="{StaticResource RailItemStyle}" AutomationProperties.Name="Sections">
         <ctl:RailItem ReducedMotion="{Binding ReducedMotion}" Content="QUEUE" IconData="{StaticResource IconQueueData}" Anchors="{StaticResource RailQueueAnchors}" Variant="Guide"
-                      IsSelectable="False" IsToggleOn="{Binding QueueOpen}" Command="{Binding ToggleQueue}"
+                      IsSelectable="False" IsToggleOn="{Binding QueueOpen}" Command="{Binding ToggleQueue}" Visibility="{utu:Responsive Narrow=Collapsed, Widest=Visible}"
                       Tip="Queue panel" Shortcut="[" AutomationProperties.Name="Queue panel">
         </ctl:RailItem>
         <ctl:RailItem ReducedMotion="{Binding ReducedMotion}" uen:Region.Name="Inspect" Content="INSPECT" IconData="{StaticResource IconInspectData}" Anchors="{StaticResource RailInspectAnchors}"
@@ -142,7 +151,7 @@
       </utu:TabBar>
 
       <!-- KEYS (64) and RESET (48, as the prototype) sit in separate bars: TabBarListPanel splits a bar's height evenly. -->
-      <StackPanel Grid.Row="2">
+      <StackPanel Grid.Row="2" Visibility="{utu:Responsive Narrow=Collapsed, Normal=Visible}">
       <utu:TabBar Height="64" Background="{ThemeResource BackgroundBrush}" Orientation="Vertical" ItemContainerStyle="{StaticResource RailItemStyle}" AutomationProperties.Name="Help">
         <ctl:RailItem ReducedMotion="{Binding ReducedMotion}" Content="KEYS" IconData="{StaticResource IconKeysData}" Anchors="{StaticResource RailKeysAnchors}" Variant="Quadrants"
                       IsSelectable="False" Command="{Binding ShowKeys}" Tip="Keyboard shortcuts" Shortcut="?"
@@ -157,7 +166,9 @@
     </Grid>
 
     <!-- ===== queue: work order header, today's anchors, scheduled items, calibration note ===== -->
-    <Grid Grid.Row="1" Grid.Column="1" Width="300" Visibility="{Binding QueueOpen}" Background="{ThemeResource SurfaceBrush}"
+    <!-- The outer Grid carries the width rule, the inner one the model's QueueOpen: width and state stay separate. -->
+    <Grid Grid.Row="1" Grid.Column="1" Visibility="{utu:Responsive Narrow=Collapsed, Widest=Visible}">
+    <Grid Width="300" Visibility="{Binding QueueOpen}" Background="{ThemeResource SurfaceBrush}"
           BorderBrush="{ThemeResource OutlineVariantBrush}" BorderThickness="0,0,1,0" AutomationProperties.Name="Work order queue">
       <ScrollViewer>
         <Grid>
@@ -277,6 +288,7 @@
         </Grid>
       </ScrollViewer>
     </Grid>
+    </Grid>
 
     <!-- ===== content region ===== -->
     <Grid Grid.Row="1" Grid.Column="2" uen:Region.Attached="True" uen:Region.Navigator="Visibility" />
@@ -298,8 +310,11 @@
     </Border>
 
     <!-- ===== inspector: the open part's current step, with a sticky action bar ===== -->
-    <Grid Grid.Row="1" Grid.Column="3" Width="392" Visibility="{Binding InspectorOpen}" Background="{ThemeResource SurfaceBrush}"
-          BorderBrush="{ThemeResource OutlineVariantBrush}" BorderThickness="1,0,0,0" AutomationProperties.Name="Inspector">
+    <!-- Right column on tablet (310, design Tablet) and desktop (392); under the stage on a phone, capped at 400 so the part keeps room. -->
+    <Grid Grid.Row="{utu:Responsive Narrow=2, Normal=1}" Grid.Column="{utu:Responsive Narrow=0, Normal=3}" Grid.ColumnSpan="{utu:Responsive Narrow=4, Normal=1}"
+          Width="{utu:Responsive Narrow=NaN, Normal=310, Widest=392}" MaxHeight="{utu:Responsive Narrow=400, Normal=Infinity}"
+          Visibility="{Binding InspectorOpen}" Background="{ThemeResource SurfaceBrush}"
+          BorderBrush="{ThemeResource OutlineVariantBrush}" BorderThickness="{utu:Responsive Narrow='0,1,0,0', Normal='1,0,0,0'}" AutomationProperties.Name="Inspector">
       <Grid.RowDefinitions>
         <RowDefinition Height="*" />
         <RowDefinition Height="Auto" />

@@ -148,8 +148,11 @@ public sealed record StageView(string Serial, string Location, string Hint, Immu
 
 public sealed record EmptyView(string Date, string Title, string Body, string Cta, int CtaPart);
 
-/// <summary>What the Inspect page shows: the empty state when no part is open, else the stage.</summary>
-public sealed record InspectView(bool HasPart, EmptyView Empty, StageView Stage)
+/// <summary>
+/// What the Inspect page shows: the empty state when no part is open, else the stage. <see cref="Parts"/> feeds the
+/// part switcher that replaces the queue pane below the desktop width (the switcher's visibility is responsive XAML).
+/// </summary>
+public sealed record InspectView(bool HasPart, EmptyView Empty, StageView Stage, ImmutableArray<QueueCard> Parts)
 {
     public bool NoPart => !HasPart;
 }

@@ -15,7 +15,7 @@ public partial record InspectModel(INavigator Navigator, IWorkbench Bench, ICloc
     public IFeed<bool> ReducedMotion => Feed.AsyncEnumerable(Motion.Watch);
 
     public IFeed<InspectView> View => Feed.AsyncEnumerable(Bench.Watch).Select(s =>
-        new InspectView(s.Current is not null, WorkbenchView.Empty(s, DateOnly.FromDateTime(Clock.Now.LocalDateTime)), WorkbenchView.Stage(s)));
+        new InspectView(s.Current is not null, WorkbenchView.Empty(s, DateOnly.FromDateTime(Clock.Now.LocalDateTime)), WorkbenchView.Stage(s), WorkbenchView.Queue(s)));
 
     /// <summary>The empty state's call to action: open the next unsigned part, or the records once the day is done.</summary>
     public async ValueTask Start(int part, CancellationToken ct)
