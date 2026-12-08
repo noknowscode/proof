@@ -1,3 +1,5 @@
+using System.Runtime.CompilerServices;
+using System.Collections.Immutable;
 using Proof.Domain;
 using Proof.Services;
 
@@ -35,16 +37,28 @@ public partial record InspectModel(INavigator Navigator, IWorkbench Bench, ICloc
     public ValueTask PickPoint(int point) { Bench.Update(s => WorkbenchRules.PickPoint(s, point)); return ValueTask.CompletedTask; }
 }
 
-public partial record RecordsModel
+/// <summary>
+/// Records: the persisted inspections and audit trail, live from the workbench. Both feeds wait for the stored record to
+/// load, so a storage failure lands in the FeedView error state and Retry loads again.
+/// </summary>
+public partial record RecordsModel(IWorkbench Bench)
 {
-    public IListFeed<RecordRow> Rows => ListFeed.Async(async ct =>
-    {
-        await Task.Delay(150, ct);
-        return Catalog.Points.Select((p, i) => new RecordRow($"{i + 1:00}", p.Title, $"{p.Nominal:0.00} ±{p.Tolerance:0.00}", p.Tool)).ToImmutableList();
-    });
-}
+    public IListFeed<RecordRow> Rows => ListFeed.AsyncEnumerable(ct => Live(WorkbenchView.Records, ct));
 
-public sealed record RecordRow(string Number, string Title, string Spec, string Tool);
+    public IListFeed<AuditEvent> Events => ListFeed.AsyncEnumerable(ct => Live(s => s.Events, ct));
+
+    private async IAsyncEnumerable<IImmutableList<T>> Live<T>(Func<WorkbenchState, IImmutableList<T>> project, [EnumeratorCancellation] CancellationToken ct)
+    {
+        await Bench.EnsureLoadedAsync().WaitAsync(ct);
+        IImmutableList<T>? last = null;
+        await foreach (var s in Bench.Watch(ct))
+        {
+            var next = project(s);
+            // The workbench emits on every change (toasts, the load ramp); only a different list reaches the page.
+            if (last is null || !next.SequenceEqual(last)) yield return last = next;
+        }
+    }
+}
 
 public partial record ToolsModel(IToolCalibrationService Calibration)
 {

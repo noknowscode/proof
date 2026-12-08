@@ -8,6 +8,11 @@ public enum ViewMode { Photo, Wire, Stress }
 public enum ToastKind { Info, Ok, Warn }
 /// <summary>What is running for the active part. Only one simulated tool works at a time.</summary>
 public enum Busy { None, Scanning, Capturing, Testing }
+/// <summary>Whether the durable record (parts and audit trail) matches what is on disk.</summary>
+public enum SaveState { Saved, Saving, Failed }
+
+/// <summary>The durable part of <see cref="WorkbenchState"/>: what survives a restart. Everything else is session UI.</summary>
+public sealed record RecordSnapshot(ImmutableArray<Inspection> Parts, ImmutableList<AuditEvent> Events);
 
 public sealed record Toast(int Id, string Text, ToastKind Kind, bool CanUndo, bool CanRetry = false)
 {
@@ -19,6 +24,8 @@ public sealed partial record AuditEvent(DateTimeOffset At, string Who, string Te
     public string Time => At.ToString("HH:mm:ss", CultureInfo.InvariantCulture);
     /// <summary>Events about a failure, hold, low margin, flag, referral or rework carry the error cue.</summary>
     public bool IsAlert => AlertWords().IsMatch(Text);
+    /// <summary>Alert events read in the error role; the words (fail, hold, rework...) carry the cue too.</summary>
+    public Tone Tone => IsAlert ? Tone.Bad : Tone.Text;
 
     [GeneratedRegex("fail|hold|low|flag|refer|rework", RegexOptions.IgnoreCase)]
     private static partial Regex AlertWords();
@@ -47,6 +54,7 @@ public sealed record WorkbenchState
     public bool ShowManualLoad { get; init; }
     /// <summary>The sign button is being pressed and held.</summary>
     public bool Holding { get; init; }
+    public SaveState Save { get; init; }
 
     public Inspection? Current => Active is int a ? Parts[a] : null;
     public int SignedCount => Parts.Count(p => p.IsSigned);
@@ -57,6 +65,23 @@ public static class WorkbenchRules
     public const int Parts = 2;
 
     public static WorkbenchState Fresh() => new();
+
+    public static RecordSnapshot Snapshot(WorkbenchState s) => new(s.Parts, s.Events);
+
+    /// <summary>True when the durable part changed, so it needs writing.</summary>
+    public static bool RecordChanged(WorkbenchState before, WorkbenchState after) =>
+        before.Parts != after.Parts || before.Events != after.Events;
+
+    /// <summary>
+    /// Puts a stored record back. Only onto a state nothing has happened in yet (no events), so a slow load never
+    /// overwrites work started meanwhile; a snapshot of the wrong shape is ignored.
+    /// </summary>
+    public static WorkbenchState Restore(WorkbenchState s, RecordSnapshot r) =>
+        !s.Events.IsEmpty || r.Parts.Length != Parts || r.Parts.Any(p => p.Reads.Length != Catalog.Points.Count)
+            ? s
+            : s with { Parts = r.Parts, Events = r.Events ?? [] };
+
+    public static WorkbenchState SetSave(WorkbenchState s, SaveState save) => s.Save == save ? s : s with { Save = save };
 
     static WorkbenchState SetCurrent(WorkbenchState s, Func<Inspection, Inspection> f) =>
         s.Active is int a ? s with { Parts = s.Parts.SetItem(a, f(s.Parts[a])) } : s;

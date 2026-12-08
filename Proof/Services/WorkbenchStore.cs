@@ -67,16 +67,89 @@ public interface IWorkbench
     void HoldStart();
     void HoldEnd();
     void Reset();
+    /// <summary>Loads the stored record once; after a failure the next call tries again (the Records Retry).</summary>
+    Task EnsureLoadedAsync();
 }
 
-public sealed class WorkbenchStore(IClock clock, IMotion motion, IOptions<MeasurementConfig> config, ILogger<WorkbenchStore> log) : IWorkbench
+public sealed class WorkbenchStore : IWorkbench
 {
     private const int ToastMs = 4200;
     private readonly object _gate = new();
     private readonly List<Channel<WorkbenchState>> _subscribers = [];
+    private readonly SemaphoreSlim _saving = new(1, 1);
+    private readonly IClock clock;
+    private readonly IMotion motion;
+    private readonly IOptions<MeasurementConfig> config;
+    private readonly IRecordStore records;
+    private readonly ILogger<WorkbenchStore> log;
     private WorkbenchState _state = WorkbenchRules.Fresh();
     private CancellationTokenSource _hold = new();
+    private Task? _load;
+    private volatile bool _loaded;
     private int _captures;
+    private int _saveSeq;
+
+    public WorkbenchStore(IClock clock, IMotion motion, IOptions<MeasurementConfig> config, IRecordStore records, ILogger<WorkbenchStore> log)
+    {
+        (this.clock, this.motion, this.config, this.records, this.log) = (clock, motion, config, records, log);
+        // Start loading at launch; a failure is shown by Records (which awaits this) and by the header save status.
+        _ = EnsureLoadedAsync().ContinueWith(t => log.LogWarning(t.Exception, "Record load failed"), TaskContinuationOptions.OnlyOnFaulted);
+    }
+
+    public Task EnsureLoadedAsync()
+    {
+        lock (_gate)
+        {
+            if (_load is null || _load.IsFaulted) _load = LoadCoreAsync();
+            return _load;
+        }
+    }
+
+    private async Task LoadCoreAsync()
+    {
+        Update(s => WorkbenchRules.SetSave(s, SaveState.Saving));
+        try
+        {
+            var stored = await records.LoadAsync(CancellationToken.None);
+            Update(s => WorkbenchRules.SetSave(stored is null ? s : WorkbenchRules.Restore(s, stored), SaveState.Saved));
+            _loaded = true;
+        }
+        catch
+        {
+            Update(s => WorkbenchRules.SetSave(s, SaveState.Failed));
+            throw;
+        }
+        // Work done while the load ran is written now that the stored copy has been read.
+        if (!State.Events.IsEmpty) _ = PersistAsync();
+    }
+
+    /// <summary>
+    /// Writes the latest record. Saves are serialised and coalesced: a save that finds a newer one queued behind it
+    /// skips, so a burst of transitions costs one write. Nothing is written until the stored copy has loaded,
+    /// so a failed load never overwrites it.
+    /// </summary>
+    private async Task PersistAsync()
+    {
+        var seq = Interlocked.Increment(ref _saveSeq);
+        if (!_loaded) return;
+        Update(s => WorkbenchRules.SetSave(s, SaveState.Saving));
+        await _saving.WaitAsync();
+        try
+        {
+            if (seq != Volatile.Read(ref _saveSeq)) return;
+            await records.SaveAsync(WorkbenchRules.Snapshot(State), CancellationToken.None);
+            if (seq == Volatile.Read(ref _saveSeq)) Update(s => WorkbenchRules.SetSave(s, SaveState.Saved));
+        }
+        catch (Exception e)
+        {
+            log.LogWarning(e, "Record save failed");
+            Update(s => WorkbenchRules.SetSave(s, SaveState.Failed));
+        }
+        finally
+        {
+            _saving.Release();
+        }
+    }
 
     public WorkbenchState State { get { lock (_gate) return _state; } }
 
@@ -116,6 +189,7 @@ public sealed class WorkbenchStore(IClock clock, IMotion motion, IOptions<Measur
             foreach (var s in _subscribers) s.Writer.TryWrite(after);
         }
         if (after.Toast is { } t && t.Id != before.Toast?.Id) _ = ExpireToast(t.Id);
+        if (WorkbenchRules.RecordChanged(before, after)) _ = PersistAsync();
     }
 
     private async Task ExpireToast(int id)
@@ -194,6 +268,7 @@ public sealed class WorkbenchStore(IClock clock, IMotion motion, IOptions<Measur
     public void Reset()
     {
         _hold.Cancel();
-        Update(_ => WorkbenchRules.Fresh());
+        // Reset clears the demo, stored record included; the save status carries over.
+        Update(s => WorkbenchRules.Fresh() with { Save = s.Save });
     }
 }

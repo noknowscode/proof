@@ -63,7 +63,9 @@ public partial class App : Application
                         .EmbeddedSource<App>()
                         .Section<AppConfig>()
                         .Section<MeasurementConfig>()
+                        .Section<RecordsConfig>()
                 )
+
                 // Enable localization (see appsettings.json for supported languages)
                 .UseLocalization()
                 .ConfigureServices((context, services) =>
@@ -72,6 +74,7 @@ public partial class App : Application
                     services.AddSingleton<Proof.Services.IWorkOrderService, Proof.Services.WorkOrderService>();
                     services.AddSingleton<Proof.Services.IToolCalibrationService, Proof.Services.ToolCalibrationService>();
                     services.AddSingleton<Proof.Services.IMotion, Proof.Services.Motion>();
+                    services.AddSingleton<Proof.Services.IRecordStore, Proof.Services.RecordStore>();
                     services.AddSingleton<Proof.Services.IWorkbench, Proof.Services.WorkbenchStore>();
                 })
                 .UseNavigation(ReactiveViewModelMappings.ViewModelMappings, RegisterRoutes)

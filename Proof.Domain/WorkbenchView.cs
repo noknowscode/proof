@@ -154,9 +154,22 @@ public sealed record InspectView(bool HasPart, EmptyView Empty, StageView Stage)
     public bool NoPart => !HasPart;
 }
 
+/// <summary>One part's inspection record on the Records page: what was found, what was decided, when it was signed.</summary>
+public sealed record RecordRow(int Part, string Serial, string Name, string Location, string Stage, Tone StageTone,
+    string Points, Tone PointsTone, string Proof, string Signed, bool IsSigned, string Aria);
+
 public sealed record ShellView(ImmutableArray<Crumb> Crumbs, ImmutableArray<QueueCard> Queue, int Done, double DonePct, string DoneText,
-    InspectorView Inspector, Toast? Toast, bool HasUndo, bool HasPart)
+    InspectorView Inspector, Toast? Toast, bool HasUndo, bool HasPart, SaveState Save = SaveState.Saved)
 {
+    /// <summary>Header save status. Failure carries the error cue and the words, never colour alone.</summary>
+    public string SaveText => Save switch { SaveState.Saving => "SAVING", SaveState.Failed => "NOT SAVED", _ => "ALL SAVED" };
+    public Tone SaveTone => Save == SaveState.Failed ? Tone.Bad : Tone.Muted;
+    public string SaveAria => Save switch
+    {
+        SaveState.Saving => "Saving the record on this device",
+        SaveState.Failed => "Record not saved: storage on this device is unavailable",
+        _ => "All changes saved on this device",
+    };
     public bool HasToast => Toast is not null;
     public string ToastText => Toast?.Text ?? "";
     public Tone ToastTone => Toast?.Kind switch { ToastKind.Warn => Tone.Bad, ToastKind.Ok => Tone.Accent, _ => Tone.Muted };
@@ -203,8 +216,30 @@ public static class WorkbenchView
         };
         var done = s.SignedCount;
         return new ShellView(crumbs, Queue(s), done, done / 2.0 * 100, $"{done}/2 today",
-            section == "Inspect" ? Inspector(s) : EmptyInspector(), s.Toast, s.Toast is { CanUndo: true } && s.Undo is not null, s.Current is not null);
+            section == "Inspect" ? Inspector(s) : EmptyInspector(), s.Toast, s.Toast is { CanUndo: true } && s.Undo is not null, s.Current is not null, s.Save);
     }
+
+    /// <summary>The parts that have an inspection on record (scanned at least), in queue order. Empty means none started.</summary>
+    public static ImmutableList<RecordRow> Records(WorkbenchState s) =>
+        [.. Enumerable.Range(0, WorkbenchRules.Parts).Where(i => s.Parts[i].Scanned).Select(i =>
+        {
+            var p = s.Parts[i];
+            var part = Catalog.Parts[i];
+            var queued = Catalog.Queue.First(q => q.Part == i);
+            var (stage, tone) = StageOf(p);
+            var recorded = p.Status.Count(x => x != PointStatus.Open);
+            var issues = string.Join(" · ", new[] { (p.FailCount, "FAIL"), (p.FlagCount, "FLAG") }.Where(x => x.Item1 > 0).Select(x => $"{x.Item1} {x.Item2}"));
+            var points = $"{recorded}/{p.Status.Length} POINTS" + (issues.Length > 0 ? " · " + issues : "");
+            var proof = p.Proof switch
+            {
+                ProofResult.Held => $"PROOF HELD · SF {F2(p.SafetyFactor ?? 0)}",
+                ProofResult.Low => $"MARGIN LOW · SF {F2(p.SafetyFactor ?? 0)}",
+                _ => p.HasFailure && p.OpenCount == 0 ? "PROOF SKIPPED · POINT FAILED" : "PROOF NOT RUN",
+            };
+            var signed = p.Signed is { } at ? $"SIGNED {Stamp(at)}" : "NOT SIGNED";
+            return new RecordRow(i, part.Serial, queued.Name, part.Location, stage, tone, points, issues.Length > 0 ? Tone.Bad : Tone.Muted,
+                proof, signed, p.IsSigned, $"{queued.Name} {part.Serial}, {stage.ToLowerInvariant()}, {points.ToLowerInvariant()}, {signed.ToLowerInvariant()}");
+        })];
 
     public static ImmutableArray<QueueCard> Queue(WorkbenchState s) =>
         [.. Catalog.Queue.Where(q => !q.IsScheduled).Select(q =>
@@ -229,7 +264,7 @@ public static class WorkbenchView
         return new EmptyView(date,
             n == 0 ? "Two anchors due today." : n == 1 ? "One anchor left today." : "Today’s anchors are signed.",
             n < 2 ? "Each SL24 is identified, read at eight points, proof-checked at 80 kN and signed before it goes back on the truss."
-                  : "Both records are saved to WO-4471. The shackle and the sling open later this week.",
+                  : "Both records are saved on this device under Records. The shackle and the sling open later this week.",
             next < 0 ? "View records" : $"{(s.Parts[next].Scanned ? "Continue" : "Start")} {Catalog.Parts[next].Serial}",
             next);
     }
@@ -386,7 +421,12 @@ public static class WorkbenchView
                     dc == Decision.Clear, body, summary, fails.Count > 0 || flags.Count > 0 ? Tone.Bad : Tone.Text,
                     p.Proof is null ? "SKIPPED · POINT FAILED" : $"{(p.Proof == ProofResult.Held ? "HELD · " : "MARGIN LOW · ")}{F2(p.SafetyFactor ?? 0)}",
                     p.Proof == ProofResult.Held ? Tone.Text : p.Proof is null ? Tone.Muted : Tone.Bad,
-                    p.Signed is { } at ? Stamp(at) : "not yet", !p.IsSigned, lines, p.IsSigned, $"Record {serial} saved");
+                    p.Signed is { } at ? Stamp(at) : "not yet", !p.IsSigned, lines, p.IsSigned, s.Save switch
+                    {
+                        SaveState.Saved => $"Record {serial} saved",
+                        SaveState.Saving => $"Saving record {serial}",
+                        _ => $"Record {serial} not saved",
+                    });
                 if (p.IsSigned)
                 {
                     var more = Enumerable.Range(0, WorkbenchRules.Parts).Any(i => i != a && !s.Parts[i].IsSigned);

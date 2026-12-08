@@ -179,3 +179,66 @@ public class CameraTests
         Camera.Bucket((float)f.Max, Catalog.ProofLoadKn).Should().BeGreaterThan(5);
     }
 }
+
+public class RecordSnapshotTests
+{
+    private static readonly DateTimeOffset At = new(2026, 12, 8, 9, 30, 0, TimeSpan.Zero);
+
+    private static WorkbenchState Worked()
+    {
+        var s = WorkbenchRules.OpenPart(WorkbenchRules.Fresh(), 0);
+        s = WorkbenchRules.CompleteScan(WorkbenchRules.BeginScan(s), 0, At);
+        return s;
+    }
+
+    [Test]
+    public void Snapshot_round_trips_through_json()
+    {
+        var s = Worked();
+        var json = System.Text.Json.JsonSerializer.Serialize(WorkbenchRules.Snapshot(s), RecordJson.Default.RecordSnapshot);
+        var back = System.Text.Json.JsonSerializer.Deserialize(json, RecordJson.Default.RecordSnapshot)!;
+
+        back.Parts.Should().HaveCount(2);
+        back.Parts[0].Scanned.Should().BeTrue();
+        back.Parts[0].Reads.Should().Equal(s.Parts[0].Reads);
+        back.Parts[0].Status.Should().Equal(s.Parts[0].Status);
+        back.Events.Select(e => (e.At, e.Who, e.Text)).Should().Equal(s.Events.Select(e => (e.At, e.Who, e.Text)));
+        json.Should().NotContain("OpenCount", "computed members are not stored");
+    }
+
+    [Test]
+    public void Restore_applies_to_an_untouched_state()
+    {
+        var stored = WorkbenchRules.Snapshot(Worked());
+        var restored = WorkbenchRules.Restore(WorkbenchRules.Fresh(), stored);
+        restored.Parts[0].Scanned.Should().BeTrue();
+        restored.Events.Should().NotBeEmpty();
+    }
+
+    [Test]
+    public void Restore_never_overwrites_work_started_since_launch()
+    {
+        var stored = WorkbenchRules.Snapshot(WorkbenchRules.Fresh());
+        var live = Worked();
+        WorkbenchRules.Restore(live, stored).Should().BeSameAs(live);
+    }
+
+    [Test]
+    public void Only_parts_and_events_count_as_a_record_change()
+    {
+        var s = Worked();
+        WorkbenchRules.RecordChanged(s, s with { Loupe = true, Save = SaveState.Saving }).Should().BeFalse();
+        WorkbenchRules.RecordChanged(s, WorkbenchRules.Fresh()).Should().BeTrue();
+    }
+
+    [Test]
+    public void Records_lists_only_parts_with_an_inspection_started()
+    {
+        WorkbenchView.Records(WorkbenchRules.Fresh()).Should().BeEmpty("absence is data: the page shows its empty state");
+        var rows = WorkbenchView.Records(Worked());
+        rows.Should().ContainSingle();
+        rows[0].Serial.Should().Be(Catalog.Parts[0].Serial);
+        rows[0].Points.Should().Be("1/8 POINTS");
+        rows[0].Signed.Should().Be("NOT SIGNED");
+    }
+}

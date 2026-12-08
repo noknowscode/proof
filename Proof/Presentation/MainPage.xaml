@@ -71,6 +71,10 @@
       </StackPanel>
 
       <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="{StaticResource Space100}" VerticalAlignment="Center">
+        <!-- save status: true because the store writes every record change (SPEC plan 7); failure says so in words -->
+        <TextBlock Text="{Binding Shell.SaveText}" Style="{StaticResource LabelMedium}" FontFamily="{StaticResource MonoFontFamily}"
+                   ctl:Ink.Foreground="{Binding Shell.SaveTone}" VerticalAlignment="Center" Margin="{StaticResource Space150RightThickness}"
+                   AutomationProperties.Name="{Binding Shell.SaveAria}" AutomationProperties.LiveSetting="Polite" />
         <Button Style="{StaticResource OutlinedButtonStyle}" Command="{Binding OpenPalette}" MinHeight="36" Width="280" MinWidth="280"
                 HorizontalContentAlignment="Stretch"
                 AutomationProperties.Name="Open command palette">
@@ -584,7 +588,7 @@
                 </Viewbox>
                 <StackPanel Spacing="{StaticResource Space050}">
                   <TextBlock Text="{Binding Shell.Inspector.Release.SavedTitle}" Style="{StaticResource TitleSmall}" />
-                  <TextBlock Text="Synced to the work order and the asset history." Style="{StaticResource BodySmall}" Foreground="{ThemeResource OnSurfaceVariantBrush}" />
+                  <TextBlock Text="Stored on this device. Find it under Records." Style="{StaticResource BodySmall}" Foreground="{ThemeResource OnSurfaceVariantBrush}" />
                 </StackPanel>
               </StackPanel>
             </utu:CardContentControl>
