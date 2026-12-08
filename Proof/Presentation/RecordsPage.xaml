@@ -58,12 +58,12 @@
                 <Grid Padding="{StaticResource Space300Thickness}" ColumnSpacing="{StaticResource Space300}" RowSpacing="{StaticResource Space100}">
                   <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                   <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
-                  <Border Width="180" Height="16" HorizontalAlignment="Left" Background="{ThemeResource SurfaceVariantBrush}" CornerRadius="{StaticResource Radius050CornerRadius}" />
-                  <Border Grid.Row="1" Width="220" Height="12" HorizontalAlignment="Left" Background="{ThemeResource SurfaceVariantBrush}" CornerRadius="{StaticResource Radius050CornerRadius}" />
-                  <Border Grid.Row="2" Width="160" Height="12" HorizontalAlignment="Left" Background="{ThemeResource SurfaceVariantBrush}" CornerRadius="{StaticResource Radius050CornerRadius}" />
-                  <Border Grid.Row="3" Width="200" Height="12" HorizontalAlignment="Left" Background="{ThemeResource SurfaceVariantBrush}" CornerRadius="{StaticResource Radius050CornerRadius}" />
-                  <Border Grid.Column="1" Width="120" Height="14" Background="{ThemeResource SurfaceVariantBrush}" CornerRadius="{StaticResource Radius050CornerRadius}" />
-                  <Border Grid.Column="1" Grid.Row="1" Width="150" Height="12" Background="{ThemeResource SurfaceVariantBrush}" CornerRadius="{StaticResource Radius050CornerRadius}" />
+                  <Rectangle Width="180" Height="16" HorizontalAlignment="Left" Fill="{ThemeResource SurfaceVariantBrush}" />
+                  <Rectangle Grid.Row="1" Width="220" Height="12" HorizontalAlignment="Left" Fill="{ThemeResource SurfaceVariantBrush}" />
+                  <Rectangle Grid.Row="2" Width="160" Height="12" HorizontalAlignment="Left" Fill="{ThemeResource SurfaceVariantBrush}" />
+                  <Rectangle Grid.Row="3" Width="200" Height="12" HorizontalAlignment="Left" Fill="{ThemeResource SurfaceVariantBrush}" />
+                  <Rectangle Grid.Column="1" Width="120" Height="14" Fill="{ThemeResource SurfaceVariantBrush}" />
+                  <Rectangle Grid.Column="1" Grid.Row="1" Width="150" Height="12" Fill="{ThemeResource SurfaceVariantBrush}" />
                 </Grid>
               </utu:CardContentControl>
             </DataTemplate>
@@ -118,14 +118,14 @@
             <DataTemplate>
               <StackPanel Spacing="{StaticResource Space100}" AutomationProperties.AccessibilityView="Raw">
                 <Grid ColumnSpacing="{StaticResource Space200}"><Grid.ColumnDefinitions><ColumnDefinition Width="72" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
-                  <Border Width="56" Height="12" HorizontalAlignment="Left" Background="{ThemeResource SurfaceVariantBrush}" CornerRadius="{StaticResource Radius050CornerRadius}" />
-                  <Border Grid.Column="1" Width="240" Height="12" HorizontalAlignment="Left" Background="{ThemeResource SurfaceVariantBrush}" CornerRadius="{StaticResource Radius050CornerRadius}" /></Grid>
+                  <Rectangle Width="56" Height="12" HorizontalAlignment="Left" Fill="{ThemeResource SurfaceVariantBrush}" />
+                  <Rectangle Grid.Column="1" Width="240" Height="12" HorizontalAlignment="Left" Fill="{ThemeResource SurfaceVariantBrush}" /></Grid>
                 <Grid ColumnSpacing="{StaticResource Space200}"><Grid.ColumnDefinitions><ColumnDefinition Width="72" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
-                  <Border Width="56" Height="12" HorizontalAlignment="Left" Background="{ThemeResource SurfaceVariantBrush}" CornerRadius="{StaticResource Radius050CornerRadius}" />
-                  <Border Grid.Column="1" Width="180" Height="12" HorizontalAlignment="Left" Background="{ThemeResource SurfaceVariantBrush}" CornerRadius="{StaticResource Radius050CornerRadius}" /></Grid>
+                  <Rectangle Width="56" Height="12" HorizontalAlignment="Left" Fill="{ThemeResource SurfaceVariantBrush}" />
+                  <Rectangle Grid.Column="1" Width="180" Height="12" HorizontalAlignment="Left" Fill="{ThemeResource SurfaceVariantBrush}" /></Grid>
                 <Grid ColumnSpacing="{StaticResource Space200}"><Grid.ColumnDefinitions><ColumnDefinition Width="72" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
-                  <Border Width="56" Height="12" HorizontalAlignment="Left" Background="{ThemeResource SurfaceVariantBrush}" CornerRadius="{StaticResource Radius050CornerRadius}" />
-                  <Border Grid.Column="1" Width="280" Height="12" HorizontalAlignment="Left" Background="{ThemeResource SurfaceVariantBrush}" CornerRadius="{StaticResource Radius050CornerRadius}" /></Grid>
+                  <Rectangle Width="56" Height="12" HorizontalAlignment="Left" Fill="{ThemeResource SurfaceVariantBrush}" />
+                  <Rectangle Grid.Column="1" Width="280" Height="12" HorizontalAlignment="Left" Fill="{ThemeResource SurfaceVariantBrush}" /></Grid>
               </StackPanel>
             </DataTemplate>
           </mvux:FeedView.ProgressTemplate>
