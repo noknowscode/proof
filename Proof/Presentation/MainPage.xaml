@@ -164,7 +164,7 @@
             <RowDefinition Height="Auto" />
           </Grid.RowDefinitions>
 
-          <StackPanel Padding="{StaticResource Space300Thickness}" Spacing="{StaticResource Space100}"
+          <StackPanel Padding="{StaticResource Space200Thickness}" Spacing="{StaticResource Space100}"
                       BorderBrush="{ThemeResource OutlineVariantBrush}" BorderThickness="0,0,0,1">
             <TextBlock Text="{Binding WorkOrder.Number}" Style="{StaticResource LabelSmall}" FontFamily="{StaticResource MonoFontFamily}"
                        Foreground="{ThemeResource PrimaryBrush}" />
@@ -182,12 +182,14 @@
             </Grid>
           </StackPanel>
 
+          <!-- One 16 px keyline for the header, section labels and cards. 24 left the 300 px pane's cards 252 wide, which wrapped
+               the serial line and clipped the stage label. -->
           <StackPanel Grid.Row="1" Padding="{StaticResource Space200HorizontalThickness}" Spacing="{StaticResource Space100}">
             <TextBlock Text="DUE TODAY" Style="{StaticResource LabelMedium}" FontFamily="{StaticResource MonoFontFamily}"
-                       Foreground="{ThemeResource OnSurfaceVariantBrush}" Margin="{StaticResource Space250TopThickness}" />
+                       Foreground="{ThemeResource OnSurfaceVariantBrush}" Margin="{StaticResource Space300TopThickness}" />
             <ItemsControl ItemsSource="{Binding Shell.Queue}" IsTabStop="False" AutomationProperties.Name="Due today">
               <ItemsControl.ItemsPanel>
-                <ItemsPanelTemplate><StackPanel Spacing="{StaticResource Space100}" /></ItemsPanelTemplate>
+                <ItemsPanelTemplate><StackPanel Spacing="{StaticResource Space150}" /></ItemsPanelTemplate>
               </ItemsControl.ItemsPanel>
               <ItemsControl.ItemTemplate>
                 <DataTemplate>
@@ -211,7 +213,7 @@
                               <ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="{StaticResource Space050}" /></ItemsPanelTemplate>
                             </ItemsControl.ItemsPanel>
                             <ItemsControl.ItemTemplate>
-                              <DataTemplate><Rectangle Width="12" Height="3" ctl:Ink.Fill="{Binding}" /></DataTemplate>
+                              <DataTemplate><Rectangle Width="10" Height="3" ctl:Ink.Fill="{Binding}" /></DataTemplate>
                             </ItemsControl.ItemTemplate>
                           </ItemsControl>
                           <TextBlock Text="{Binding Stage}" Style="{StaticResource LabelSmall}" FontFamily="{StaticResource MonoFontFamily}"
@@ -228,12 +230,12 @@
                        Foreground="{ThemeResource OnSurfaceVariantBrush}" Margin="{StaticResource Space300TopThickness}" />
             <ItemsControl ItemsSource="{Binding WorkOrder.Scheduled}" IsTabStop="False" AutomationProperties.Name="Scheduled">
               <ItemsControl.ItemsPanel>
-                <ItemsPanelTemplate><StackPanel Spacing="{StaticResource Space100}" /></ItemsPanelTemplate>
+                <ItemsPanelTemplate><StackPanel Spacing="{StaticResource Space150}" /></ItemsPanelTemplate>
               </ItemsControl.ItemsPanel>
               <ItemsControl.ItemTemplate>
                 <DataTemplate>
                   <utu:CardContentControl Style="{StaticResource OutlinedCardContentControlStyle}" IsTabStop="False" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Margin="0">
-                    <StackPanel Spacing="{StaticResource Space050}" Padding="{StaticResource Space100Thickness}">
+                    <StackPanel Spacing="{StaticResource Space050}" Padding="{StaticResource Space200Thickness}">
                       <TextBlock Text="{Binding Name}" Style="{StaticResource TitleSmall}" Foreground="{ThemeResource OnSurfaceVariantBrush}" TextTrimming="CharacterEllipsis" />
                       <TextBlock Style="{StaticResource LabelSmall}" FontFamily="{StaticResource MonoFontFamily}" Foreground="{ThemeResource OnSurfaceVariantBrush}">
                         <Run Text="{Binding Serial}" /><Run Text=" · " /><Run Text="{Binding Site}" />
@@ -447,8 +449,9 @@
             </utu:CardContentControl>
 
             <StackPanel BorderBrush="{ThemeResource OutlineVariantBrush}" BorderThickness="0,1,0,0">
+              <!-- Disclosures: 14 px chevron + Space125 (10) puts the label at 24, the same keyline as the indented body. -->
               <Button Style="{StaticResource DisclosureStyle}" Command="{Binding ToggleProcedure}" AutomationProperties.Name="Procedure">
-                <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space150}">
+                <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space125}">
                   <Viewbox Width="14" Height="14" RenderTransformOrigin="0.5,0.5">
                     <Viewbox.RenderTransform><RotateTransform Angle="{Binding Shell.Inspector.ProcedureAngle}" /></Viewbox.RenderTransform>
                     <Path Data="{StaticResource IconChevData}" Style="{StaticResource StrokeIconStyle}" StrokeThickness="2" />
@@ -460,7 +463,7 @@
                          TextWrapping="WrapWholeWords" Margin="{StaticResource Space300LeftThickness}" Padding="{StaticResource Space200BottomThickness}"
                          Visibility="{Binding Shell.Inspector.ShowProcedure}" />
               <Button Style="{StaticResource DisclosureStyle}" Command="{Binding ToggleHistory}" AutomationProperties.Name="Last inspection">
-                <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space150}">
+                <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space125}">
                   <Viewbox Width="14" Height="14" RenderTransformOrigin="0.5,0.5">
                     <Viewbox.RenderTransform><RotateTransform Angle="{Binding Shell.Inspector.HistoryAngle}" /></Viewbox.RenderTransform>
                     <Path Data="{StaticResource IconChevData}" Style="{StaticResource StrokeIconStyle}" StrokeThickness="2" />
@@ -525,7 +528,7 @@
             </utu:CardContentControl>
             <StackPanel BorderBrush="{ThemeResource OutlineVariantBrush}" BorderThickness="0,1,0,0">
               <Button Style="{StaticResource DisclosureStyle}" Command="{Binding ToggleManualLoad}" AutomationProperties.Name="Set the load by hand">
-                <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space150}">
+                <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space125}">
                   <Viewbox Width="14" Height="14" RenderTransformOrigin="0.5,0.5">
                     <Viewbox.RenderTransform><RotateTransform Angle="{Binding Shell.Inspector.ManualAngle}" /></Viewbox.RenderTransform>
                     <Path Data="{StaticResource IconChevData}" Style="{StaticResource StrokeIconStyle}" StrokeThickness="2" />

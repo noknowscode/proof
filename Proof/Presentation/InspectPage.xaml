@@ -105,111 +105,119 @@
         </StackPanel>
       </Grid>
 
-      <!-- the part: photo in its 779 × 1092 frame, hotspots and overlays positioned in that frame -->
-      <!-- xaml-lint: allow icon - illustration: hotspot marks and the scan frame drawn over the part photo -->
-      <Viewbox Grid.Row="1" Margin="{StaticResource Space400Thickness}" Stretch="Uniform">
-        <Grid Width="779" Height="1092" AutomationProperties.Name="{Binding View.Stage.Aria}">
-          <Image Source="{StaticResource PartPhoto}" Stretch="Fill" />
-          <!-- Wireframe, stress, scan and X-ray loupe (SkiaSharp). Above the photo, under the labels and hotspots. -->
-          <ctl:PartViewport Mode="{Binding View.Stage.Mode}" LoadKn="{Binding View.Stage.Load}" Status="{Binding View.Stage.Status}"
-                            Selected="{Binding View.Stage.Selected}" LoupeOn="{Binding View.Stage.LoupeOn}" ReducedMotion="{Binding ReducedMotion}"
-                            PickCommand="{Binding PickPoint}"
-                            LineBrush="{ThemeResource OnSurfaceBrush}" GroundBrush="{ThemeResource SurfaceBrush}"
-                            AccentBrush="{ThemeResource PrimaryBrush}" OnAccentBrush="{ThemeResource OnPrimaryBrush}"
-                            BadBrush="{ThemeResource ErrorBrush}" MutedBrush="{ThemeResource OnSurfaceVariantBrush}"
-                            RampLowBrush="{ThemeResource OutlineVariantBrush}" RampMidBrush="{ThemeResource OutlineBrush}" />
+      <!-- The part. The photo, Skia viewport, scan frame and hotspots live in the 779 x 1092 design frame and scale with it.
+           Tags, stamp and legend sit in a sibling layer over the photo's on-screen bounds, so their type stays at screen size
+           at any stage size (at 1440 x 900 the frame renders at about 0.36). -->
+      <Grid Grid.Row="1" Margin="{StaticResource Space400Thickness}">
+        <Grid HorizontalAlignment="Center" VerticalAlignment="Center">
+          <!-- xaml-lint: allow icon - illustration: hotspot marks and the scan frame drawn over the part photo -->
+          <Viewbox Stretch="Uniform">
+            <Grid Width="779" Height="1092" AutomationProperties.Name="{Binding View.Stage.Aria}">
+              <Image Source="{StaticResource PartPhoto}" Stretch="Fill" />
+              <!-- Wireframe, stress, scan and X-ray loupe (SkiaSharp). Above the photo, under the labels and hotspots. -->
+              <ctl:PartViewport Mode="{Binding View.Stage.Mode}" LoadKn="{Binding View.Stage.Load}" Status="{Binding View.Stage.Status}"
+                                Selected="{Binding View.Stage.Selected}" LoupeOn="{Binding View.Stage.LoupeOn}" ReducedMotion="{Binding ReducedMotion}"
+                                PickCommand="{Binding PickPoint}"
+                                LineBrush="{ThemeResource OnSurfaceBrush}" GroundBrush="{ThemeResource SurfaceBrush}"
+                                AccentBrush="{ThemeResource PrimaryBrush}" OnAccentBrush="{ThemeResource OnPrimaryBrush}"
+                                BadBrush="{ThemeResource ErrorBrush}" MutedBrush="{ThemeResource OnSurfaceVariantBrush}"
+                                RampLowBrush="{ThemeResource OutlineVariantBrush}" RampMidBrush="{ThemeResource OutlineBrush}" />
 
-          <!-- serial and location (left), view and hint (right) -->
-          <!-- xaml-lint: allow card - photo overlay label -->
-          <Border HorizontalAlignment="Left" VerticalAlignment="Top" Margin="{StaticResource Space200Thickness}" Padding="{StaticResource Space150Thickness}"
-                  Background="{ThemeResource SurfaceInverseBrush}" CornerRadius="{StaticResource Radius100CornerRadius}">
-            <TextBlock Style="{StaticResource TitleMedium}" FontFamily="{StaticResource MonoFontFamily}" Foreground="{ThemeResource OnSurfaceInverseBrush}">
-              <Run Text="{Binding View.Stage.Serial}" /><LineBreak /><Run Text="{Binding View.Stage.Location}" />
-            </TextBlock>
-          </Border>
-          <!-- xaml-lint: allow card - photo overlay label -->
-          <Border HorizontalAlignment="Right" VerticalAlignment="Top" Margin="{StaticResource Space200Thickness}" Padding="{StaticResource Space150Thickness}"
-                  Background="{ThemeResource SurfaceInverseBrush}" CornerRadius="{StaticResource Radius100CornerRadius}">
-            <TextBlock Text="{Binding View.Stage.Hint}" Style="{StaticResource TitleMedium}" FontFamily="{StaticResource MonoFontFamily}"
-                       Foreground="{ThemeResource OnSurfaceInverseBrush}" TextAlignment="Right" />
-          </Border>
+              <!-- the engraved ID mark, framed until it is scanned -->
+              <Canvas Visibility="{Binding View.Stage.ShowScanBox}" AutomationProperties.AccessibilityView="Raw">
+                <Rectangle Canvas.Left="352" Canvas.Top="492" Width="210" Height="88" StrokeThickness="3" Stroke="{ThemeResource PrimaryBrush}" RenderTransformOrigin="0.5,0.5">
+                  <Rectangle.RenderTransform><RotateTransform Angle="-27" /></Rectangle.RenderTransform>
+                </Rectangle>
+              </Canvas>
 
-          <!-- the engraved ID mark, framed until it is scanned -->
-          <Canvas Visibility="{Binding View.Stage.ShowScanBox}" AutomationProperties.AccessibilityView="Raw">
-            <Rectangle Canvas.Left="352" Canvas.Top="492" Width="210" Height="88" StrokeThickness="3" Stroke="{ThemeResource PrimaryBrush}" RenderTransformOrigin="0.5,0.5">
-              <Rectangle.RenderTransform><RotateTransform Angle="-27" /></Rectangle.RenderTransform>
-            </Rectangle>
-          </Canvas>
+              <!-- hotspots -->
+              <ItemsControl ItemsSource="{Binding View.Stage.Spots}" Visibility="{Binding View.Stage.ShowSpots}" IsTabStop="False" AutomationProperties.Name="Points on the part">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate><Grid /></ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate>
+                    <Button Width="48" Height="48" Padding="0" Style="{StaticResource HotspotStyle}" ToolTipService.ToolTip="{Binding Tip}"
+                            HorizontalAlignment="Left" VerticalAlignment="Top"
+                            Command="{utu:AncestorBinding AncestorType=Page, Path=DataContext.PickPoint}" CommandParameter="{Binding Index}"
+                            AutomationProperties.Name="{Binding Aria}">
+                      <Button.RenderTransform><TranslateTransform X="{Binding Left}" Y="{Binding Top}" /></Button.RenderTransform>
+                      <Grid>
+                        <Ellipse StrokeThickness="3" ctl:Ink.Stroke="{Binding Frame}" Fill="{ThemeResource SurfaceInverseBrush}" Opacity="0.85" />
+                        <Grid Width="12" Height="12">
+                          <Ellipse StrokeThickness="2" Visibility="{Binding IsRound}" ctl:Ink.Stroke="{Binding MarkTone}" />
+                          <Ellipse Visibility="{Binding IsFilled}" ctl:Ink.Fill="{Binding MarkTone}" />
+                          <Rectangle Visibility="{Binding IsSquare}" ctl:Ink.Fill="{Binding MarkTone}" />
+                          <Rectangle StrokeThickness="2" Visibility="{Binding IsDiamond}" ctl:Ink.Stroke="{Binding MarkTone}" RenderTransformOrigin="0.5,0.5">
+                            <Rectangle.RenderTransform><RotateTransform Angle="45" /></Rectangle.RenderTransform>
+                          </Rectangle>
+                        </Grid>
+                      </Grid>
+                    </Button>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </Grid>
+          </Viewbox>
 
-          <!-- hotspots -->
-          <ItemsControl ItemsSource="{Binding View.Stage.Spots}" Visibility="{Binding View.Stage.ShowSpots}" IsTabStop="False" AutomationProperties.Name="Points on the part">
-            <ItemsControl.ItemsPanel>
-              <ItemsPanelTemplate><Grid /></ItemsPanelTemplate>
-            </ItemsControl.ItemsPanel>
-            <ItemsControl.ItemTemplate>
-              <DataTemplate>
-                <Button Width="48" Height="48" Padding="0" Style="{StaticResource HotspotStyle}" ToolTipService.ToolTip="{Binding Tip}"
-                        HorizontalAlignment="Left" VerticalAlignment="Top"
-                        Command="{utu:AncestorBinding AncestorType=Page, Path=DataContext.PickPoint}" CommandParameter="{Binding Index}"
-                        AutomationProperties.Name="{Binding Aria}">
-                  <Button.RenderTransform><TranslateTransform X="{Binding Left}" Y="{Binding Top}" /></Button.RenderTransform>
+          <!-- screen-size overlays over the photo -->
+          <Grid>
+            <!-- xaml-lint: allow card - photo overlay tag -->
+            <Border HorizontalAlignment="Left" VerticalAlignment="Top" Margin="{StaticResource Space150Thickness}" Padding="{StaticResource Space100Thickness}"
+                    Background="{ThemeResource SurfaceInverseBrush}" CornerRadius="{StaticResource Radius100CornerRadius}">
+              <TextBlock Style="{StaticResource LabelMedium}" FontFamily="{StaticResource MonoFontFamily}" Foreground="{ThemeResource OnSurfaceInverseBrush}">
+                <Run Text="{Binding View.Stage.Serial}" /><LineBreak /><Run Text="{Binding View.Stage.Location}" />
+              </TextBlock>
+            </Border>
+            <!-- xaml-lint: allow card - photo overlay tag -->
+            <Border HorizontalAlignment="Right" VerticalAlignment="Top" Margin="{StaticResource Space150Thickness}" Padding="{StaticResource Space100Thickness}"
+                    Background="{ThemeResource SurfaceInverseBrush}" CornerRadius="{StaticResource Radius100CornerRadius}">
+              <TextBlock Text="{Binding View.Stage.Hint}" Style="{StaticResource LabelMedium}" FontFamily="{StaticResource MonoFontFamily}"
+                         Foreground="{ThemeResource OnSurfaceInverseBrush}" TextAlignment="Right" />
+            </Border>
+
+              <!-- signed stamp -->
+              <Border Visibility="{Binding View.Stage.ShowStamp}" VerticalAlignment="Center" Margin="{StaticResource Space300HorizontalThickness}"
+                      Padding="{StaticResource Space300Thickness}" BorderThickness="4" ctl:Ink.Border="{Binding View.Stage.StampTone}"
+                      Background="{ThemeResource SurfaceInverseBrush}" AutomationProperties.Name="{Binding View.Stage.StampWord}">
+                <StackPanel Spacing="{StaticResource Space100}">
+                  <TextBlock Text="{Binding View.Stage.StampWord}" Style="{StaticResource HeadlineLarge}" FontWeight="Black" HorizontalAlignment="Center"
+                             ctl:Ink.Foreground="{Binding View.Stage.StampTone}" />
+                  <TextBlock Text="{Binding View.Stage.StampSub}" Style="{StaticResource LabelMedium}" FontFamily="{StaticResource MonoFontFamily}" HorizontalAlignment="Center"
+                             ctl:Ink.Foreground="{Binding View.Stage.StampTone}" />
+                </StackPanel>
+              </Border>
+
+              <!-- stress legend -->
+              <!-- xaml-lint: allow card - photo overlay legend -->
+              <Border Visibility="{Binding View.Stage.ShowLegend}" HorizontalAlignment="Right" VerticalAlignment="Bottom" Width="224"
+                      Margin="{StaticResource Space150Thickness}" Padding="{StaticResource Space150Thickness}"
+                      Background="{ThemeResource SurfaceInverseBrush}" CornerRadius="{StaticResource Radius100CornerRadius}">
+                <StackPanel Spacing="{StaticResource Space075}">
                   <Grid>
-                    <Ellipse StrokeThickness="3" ctl:Ink.Stroke="{Binding Frame}" Fill="{ThemeResource SurfaceInverseBrush}" Opacity="0.85" />
-                    <Grid Width="12" Height="12">
-                      <Ellipse StrokeThickness="2" Visibility="{Binding IsRound}" ctl:Ink.Stroke="{Binding MarkTone}" />
-                      <Ellipse Visibility="{Binding IsFilled}" ctl:Ink.Fill="{Binding MarkTone}" />
-                      <Rectangle Visibility="{Binding IsSquare}" ctl:Ink.Fill="{Binding MarkTone}" />
-                      <Rectangle StrokeThickness="2" Visibility="{Binding IsDiamond}" ctl:Ink.Stroke="{Binding MarkTone}" RenderTransformOrigin="0.5,0.5">
-                        <Rectangle.RenderTransform><RotateTransform Angle="45" /></Rectangle.RenderTransform>
-                      </Rectangle>
-                    </Grid>
+                    <TextBlock Text="STRESS / ALLOWABLE" Style="{StaticResource LabelSmall}" FontFamily="{StaticResource MonoFontFamily}" Foreground="{ThemeResource OnSurfaceInverseBrush}" />
+                    <TextBlock Text="{Binding View.Stage.LoadText}" Style="{StaticResource LabelSmall}" FontFamily="{StaticResource MonoFontFamily}"
+                               Foreground="{ThemeResource OnSurfaceInverseBrush}" HorizontalAlignment="Right" />
                   </Grid>
-                </Button>
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
-
-          <!-- signed stamp -->
-          <Border Visibility="{Binding View.Stage.ShowStamp}" VerticalAlignment="Center" Margin="{StaticResource Space600HorizontalThickness}"
-                  Padding="{StaticResource Space400Thickness}" BorderThickness="6" ctl:Ink.Border="{Binding View.Stage.StampTone}"
-                  Background="{ThemeResource SurfaceInverseBrush}" AutomationProperties.Name="{Binding View.Stage.StampWord}">
-            <StackPanel Spacing="{StaticResource Space200}">
-              <TextBlock Text="{Binding View.Stage.StampWord}" Style="{StaticResource DisplayLarge}" FontWeight="Black" HorizontalAlignment="Center"
-                         ctl:Ink.Foreground="{Binding View.Stage.StampTone}" />
-              <TextBlock Text="{Binding View.Stage.StampSub}" Style="{StaticResource TitleMedium}" FontFamily="{StaticResource MonoFontFamily}" HorizontalAlignment="Center"
-                         ctl:Ink.Foreground="{Binding View.Stage.StampTone}" />
-            </StackPanel>
-          </Border>
-
-          <!-- stress legend -->
-          <!-- xaml-lint: allow card - photo overlay legend -->
-          <Border Visibility="{Binding View.Stage.ShowLegend}" HorizontalAlignment="Right" VerticalAlignment="Bottom" Width="380"
-                  Margin="{StaticResource Space300Thickness}" Padding="{StaticResource Space200Thickness}"
-                  Background="{ThemeResource SurfaceInverseBrush}" CornerRadius="{StaticResource Radius100CornerRadius}">
-            <StackPanel Spacing="{StaticResource Space100}">
-              <Grid>
-                <TextBlock Text="STRESS / ALLOWABLE" Style="{StaticResource TitleSmall}" FontFamily="{StaticResource MonoFontFamily}" Foreground="{ThemeResource OnSurfaceInverseBrush}" />
-                <TextBlock Text="{Binding View.Stage.LoadText}" Style="{StaticResource TitleSmall}" FontFamily="{StaticResource MonoFontFamily}"
-                           Foreground="{ThemeResource OnSurfaceInverseBrush}" HorizontalAlignment="Right" />
-              </Grid>
-              <Rectangle Height="10">
-                <Rectangle.Fill>
-                  <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
-                    <GradientStop Offset="0" Color="{ThemeResource OutlineVariantColor}" />
-                    <GradientStop Offset="0.55" Color="{ThemeResource SurfaceColor}" />
-                    <GradientStop Offset="1" Color="{ThemeResource PrimaryColor}" />
-                  </LinearGradientBrush>
-                </Rectangle.Fill>
-              </Rectangle>
-              <Grid>
-                <TextBlock Text="0" Style="{StaticResource TitleSmall}" FontFamily="{StaticResource MonoFontFamily}" Foreground="{ThemeResource OnSurfaceInverseBrush}" />
-                <TextBlock Text="483 MPa" Style="{StaticResource TitleSmall}" FontFamily="{StaticResource MonoFontFamily}" Foreground="{ThemeResource OnSurfaceInverseBrush}"
-                           HorizontalAlignment="Right" />
-              </Grid>
-            </StackPanel>
-          </Border>
+                  <Rectangle Height="6">
+                    <Rectangle.Fill>
+                      <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                        <GradientStop Offset="0" Color="{ThemeResource OutlineVariantColor}" />
+                        <GradientStop Offset="0.55" Color="{ThemeResource SurfaceColor}" />
+                        <GradientStop Offset="1" Color="{ThemeResource PrimaryColor}" />
+                      </LinearGradientBrush>
+                    </Rectangle.Fill>
+                  </Rectangle>
+                  <Grid>
+                    <TextBlock Text="0" Style="{StaticResource LabelSmall}" FontFamily="{StaticResource MonoFontFamily}" Foreground="{ThemeResource OnSurfaceInverseBrush}" />
+                    <TextBlock Text="483 MPa" Style="{StaticResource LabelSmall}" FontFamily="{StaticResource MonoFontFamily}" Foreground="{ThemeResource OnSurfaceInverseBrush}"
+                               HorizontalAlignment="Right" />
+                  </Grid>
+                </StackPanel>
+              </Border>
+          </Grid>
         </Grid>
-      </Viewbox>
+      </Grid>
 
       <!-- point strip -->
       <ItemsRepeater Grid.Row="2" ItemsSource="{Binding View.Stage.Spots}" Margin="{StaticResource Space300Thickness}" AutomationProperties.Name="Inspection points">

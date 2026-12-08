@@ -4,6 +4,19 @@
 Values marked *start* are proposed starting points, to be checked in the running app.
 The tablet and phone bands (SPEC step 8) are not built yet, so the responsive findings record what is missing.
 
+## Applied (2026-12-08)
+
+| Item | Change | Verified at 1440 x 900 |
+|---|---|---|
+| S1 | The tags, stamp and legend moved out of the design frame into a screen-size layer over the photo's bounds. Tags use LabelMedium, 12 px margin and 8 px padding; the legend is 224 wide. | Tags readable in light and dark |
+| S2 | Strip cells show the number plus a code (`Catalog.PointCodes`: A to D, LW, ID, JN, FR); the full name moved to the tooltip | "01 A" to "08 FR" in full |
+| Q1 | One **16 px** keyline in the queue (header, labels, cards, calibration card). 24 was tried first: it left the cards 252 wide, which wrapped the serial line. Scheduled card content inset 16, so its text lines up with the due cards' thumbnails. | Header, labels and cards at x = 80; scheduled text at 97 vs thumbnail at 96 (card border) |
+| Q2 | Label to cards 8, card to card 12, 24 above each section label | 8 / 13 / 24 measured |
+| I1 | Disclosure gap Space125, so 14 + 10 = 24, the body indent | Label and body both at x = 1097 |
+| extra | Queue card progress dashes 12 to 10 px: "INSPECTING 1/8" was clipped by 2 px | Built, waiting on the next restart to verify |
+
+**Correction to X3:** the hotspots are 48 x 48 in the design frame, which is about 17 px on screen at 0.36. Move them to the screen-size layer, positioned from the photo's rendered size, or give them a 40 px minimum target (to do).
+
 ## Spacing system in use
 
 The page already uses Uno.Themes tokens throughout, and the lint is clean. The problem is how the scale is used:

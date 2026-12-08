@@ -436,9 +436,9 @@ public static class WorkbenchView
             var r = p?.Reads[i];
             var sel = p is { Step: 2 } && p.Selected == i;
             var reading = r is double v ? $"{F2(v)} {c.Unit} · {Label(st)}" : "No reading yet";
-            return new Spot(i, Pad(i), c.Short, c.X, c.Y, MarkOf(st), sel, st == PointStatus.Fail,
+            return new Spot(i, Pad(i), Catalog.PointCodes[i], c.X, c.Y, MarkOf(st), sel, st == PointStatus.Fail,
                 r is double rv ? F2(rv) : "—", st == PointStatus.Fail ? Tone.Bad : r is not null ? Tone.Text : Tone.Muted,
-                reading, $"Point {Pad(i)}, {c.Title}, {Label(st)}{(r is double x ? $", {F2(x)} {c.Unit}" : "")}",
+                $"{c.Short} · {reading}", $"Point {Pad(i)}, {c.Title}, {Label(st)}{(r is double x ? $", {F2(x)} {c.Unit}" : "")}",
                 p is not null && p.Step > 1);
         }).ToImmutableArray();
         var dcs = p is null ? Decision.Clear : InspectionRules.DecisionFor(p);

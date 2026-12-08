@@ -49,6 +49,9 @@ public static class Catalog
         new("FERRULE_DIA", "Ferrule crimp", "Ferrule", 27.8, 19.6, 18.40, 0.10, "mm", "MC-25", 18.41, "Mic the swaged ferrule at three stations along its length and record the largest reading. Check the cable entry for broken strands or birdcaging."),
     ];
 
+    /// <summary>Codes for the point strip, where a cell has about 36 px for text: Bolt A to D, lockwire, ID mark, jam nut, ferrule.</summary>
+    public static readonly IReadOnlyList<string> PointCodes = ["A", "B", "C", "D", "LW", "ID", "JN", "FR"];
+
     public static readonly IReadOnlyList<PartSpec> Parts =
     [
         new("C4-00917", "Section C-4", [12.4, 11.9, 10.9, 12.3, 3.2, 3.6, 0.03, 18.42]),
