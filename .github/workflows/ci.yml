@@ -1,0 +1,39 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - run: dotnet test Proof.Tests -c Release
+
+  build:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        tfm: [net10.0-desktop, net10.0-browserwasm]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - name: Install wasm-tools
+        if: matrix.tfm == 'net10.0-browserwasm'
+        run: dotnet workload install wasm-tools
+      # Each Release publish restores itself: a shared Debug restore + --no-restore fails with UNOB0019.
+      - name: Publish ${{ matrix.tfm }} (Release)
+        run: dotnet publish Proof/Proof.csproj -c Release -f ${{ matrix.tfm }} -o out/${{ matrix.tfm }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: proof-${{ matrix.tfm }}
+          path: out/${{ matrix.tfm }}
+          retention-days: 7
