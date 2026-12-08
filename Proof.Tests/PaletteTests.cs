@@ -33,4 +33,19 @@ public class PaletteTests
     {
         Palette.Filter(Palette.ShellCommands(true, true, true), "bolt").Should().BeEmpty();
     }
+
+    [Test]
+    public void Workbench_commands_add_points_and_views_once_a_part_is_inspecting()
+    {
+        var none = Palette.Commands(WorkbenchRules.Fresh(), true, true, true, false);
+        none.Should().NotContain(c => c.Group == "Points");
+        none.Select(c => c.Group).Distinct().Should().Equal("Queue", "Go to", "Layout", "View", "Help");
+
+        var s = WorkbenchRules.Advance(WorkbenchRules.CompleteScan(WorkbenchRules.BeginScan(WorkbenchRules.OpenPart(WorkbenchRules.Fresh(), 0)), 0, DateTimeOffset.Now), 2);
+        var cmds = Palette.Commands(s, true, true, true, false);
+        cmds.Count(c => c.Group == "Points").Should().Be(8);
+        cmds.Should().Contain(c => c.Id == Palette.Capture);
+        cmds.Should().NotContain(c => c.Label == "Stress test view");
+        Palette.Filter(cmds, "bolt c").Single().Id.Should().Be(Palette.PointPrefix + 2);
+    }
 }

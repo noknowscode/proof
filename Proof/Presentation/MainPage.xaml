@@ -5,9 +5,10 @@
       xmlns:utu="using:Uno.Toolkit.UI"
       xmlns:ctl="using:Proof.Controls"
       xmlns:ut="using:Uno.Themes"
-      Background="{ThemeResource BackgroundBrush}">
-  <!-- Shell (SPEC Architecture Brief): header · rail · content region. The queue and inspector panes join in plan step 5;
-       QueueOpen / InspectorOpen already live on MainModel and drive the rail and header toggles. -->
+      Background="{ThemeResource BackgroundBrush}"
+      KeyDown="OnKeyDown">
+  <!-- Shell (SPEC Architecture Brief): header · rail · queue · content region · inspector. The queue, inspector,
+       breadcrumb and toast read MainModel.Shell, one projection of the workbench store. -->
   <Grid utu:SafeArea.Insets="VisibleBounds" uen:Region.Attached="True">
     <Grid.RowDefinitions>
       <RowDefinition Height="56" />
@@ -15,11 +16,18 @@
     </Grid.RowDefinitions>
     <Grid.ColumnDefinitions>
       <ColumnDefinition Width="64" />
+      <ColumnDefinition Width="Auto" />
       <ColumnDefinition Width="*" />
+      <ColumnDefinition Width="Auto" />
     </Grid.ColumnDefinitions>
 
+    <!-- Tone → role brush map for ctl:Ink. ThemeResource here resolves against the window's theme. -->
+    <ctl:InkPalette Text="{ThemeResource OnSurfaceBrush}" Muted="{ThemeResource OnSurfaceVariantBrush}" Dim="{ThemeResource OutlineBrush}"
+                    Bad="{ThemeResource ErrorBrush}" Accent="{ThemeResource PrimaryBrush}" AccentText="{ThemeResource PrimaryBrush}"
+                    Caution="{ThemeResource TertiaryBrush}" Pass="{ThemeResource OnSurfaceBrush}" />
+
     <!-- ===== header: brand · breadcrumb · palette, theme, inspector toggle ===== -->
-    <Border Grid.ColumnSpan="2" BorderBrush="{ThemeResource OutlineVariantBrush}" BorderThickness="0,0,0,1" />
+    <Border Grid.ColumnSpan="4" BorderBrush="{ThemeResource OutlineVariantBrush}" BorderThickness="0,0,0,1" />
     <Border BorderBrush="{ThemeResource OutlineVariantBrush}" BorderThickness="0,0,1,1">
       <Border Width="24" Height="24" Background="{ThemeResource PrimaryBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"
               AutomationProperties.AccessibilityView="Raw">
@@ -27,7 +35,7 @@
       </Border>
     </Border>
 
-    <Grid Grid.Column="1" ColumnSpacing="{StaticResource Space300}" Padding="{StaticResource Space300HorizontalThickness}">
+    <Grid Grid.Column="1" Grid.ColumnSpan="3" ColumnSpacing="{StaticResource Space300}" Padding="{StaticResource Space300HorizontalThickness}">
       <Grid.ColumnDefinitions>
         <ColumnDefinition Width="Auto" />
         <ColumnDefinition Width="*" />
@@ -40,18 +48,29 @@
                    Foreground="{ThemeResource OnSurfaceVariantBrush}" VerticalAlignment="Center" />
       </StackPanel>
 
-      <!-- breadcrumb: work order now; part and step crumbs join with the inspect screen -->
-      <TextBlock Grid.Column="1" Text="{Binding WorkOrder.Number}" Style="{StaticResource LabelMedium}" FontFamily="{StaticResource MonoFontFamily}"
-                 Foreground="{ThemeResource OnSurfaceVariantBrush}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
-                 AutomationProperties.Name="Work order" />
+      <!-- breadcrumb: work order, then the open part and its step (or the section) -->
+      <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="{StaticResource Space100}" VerticalAlignment="Center" AutomationProperties.Name="Breadcrumb">
+        <TextBlock Text="{Binding WorkOrder.Number}" Style="{StaticResource LabelMedium}" FontFamily="{StaticResource MonoFontFamily}"
+                   Foreground="{ThemeResource OnSurfaceVariantBrush}" VerticalAlignment="Center" />
+        <ItemsControl ItemsSource="{Binding Shell.Crumbs}" IsTabStop="False">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="{StaticResource Space100}" /></ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate>
+              <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space100}">
+                <TextBlock Text="/" Style="{StaticResource LabelMedium}" FontFamily="{StaticResource MonoFontFamily}" Foreground="{ThemeResource OutlineBrush}" />
+                <TextBlock Text="{Binding Label}" Style="{StaticResource LabelMedium}" FontFamily="{StaticResource MonoFontFamily}" ctl:Ink.Foreground="{Binding Tone}" />
+              </StackPanel>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
 
       <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="{StaticResource Space100}" VerticalAlignment="Center">
         <Button Style="{StaticResource OutlinedButtonStyle}" Command="{Binding OpenPalette}" MinHeight="36" Width="280" MinWidth="280"
-                HorizontalContentAlignment="Stretch" KeyboardAcceleratorPlacementMode="Hidden"
+                HorizontalContentAlignment="Stretch"
                 AutomationProperties.Name="Open command palette">
-          <Button.KeyboardAccelerators>
-            <KeyboardAccelerator Modifiers="Control" Key="K" />
-          </Button.KeyboardAccelerators>
           <Grid ColumnSpacing="{StaticResource Space100}">
             <Grid.ColumnDefinitions>
               <ColumnDefinition Width="Auto" />
@@ -73,11 +92,8 @@
         </Button>
 
         <ToggleButton Style="{StaticResource HeaderIconToggleStyle}" IsChecked="{Binding InspectorOpen, Mode=TwoWay}"
-                      KeyboardAcceleratorPlacementMode="Hidden" ToolTipService.ToolTip="Inspector panel (])"
+                      ToolTipService.ToolTip="Inspector panel (])"
                       AutomationProperties.Name="Toggle inspector panel">
-          <ToggleButton.KeyboardAccelerators>
-            <KeyboardAccelerator Key="221" />
-          </ToggleButton.KeyboardAccelerators>
           <!-- Material's icon toggle swaps to AlternateContent when checked: open = the same icon in lit ink -->
           <ut:ControlExtensions.AlternateContent>
             <Viewbox Width="20" Height="20">
@@ -105,10 +121,7 @@
       <utu:TabBar Height="256" Background="{ThemeResource BackgroundBrush}" Orientation="Vertical" uen:Region.Attached="True" ItemContainerStyle="{StaticResource RailItemStyle}" AutomationProperties.Name="Sections">
         <ctl:RailItem Content="QUEUE" IconData="{StaticResource IconQueueData}" Anchors="{StaticResource RailQueueAnchors}" Variant="Guide"
                       IsSelectable="False" IsToggleOn="{Binding QueueOpen}" Command="{Binding ToggleQueue}"
-                      Tip="Queue panel" Shortcut="[" AutomationProperties.Name="Queue panel" KeyboardAcceleratorPlacementMode="Hidden">
-          <ctl:RailItem.KeyboardAccelerators>
-            <KeyboardAccelerator Key="219" />
-          </ctl:RailItem.KeyboardAccelerators>
+                      Tip="Queue panel" Shortcut="[" AutomationProperties.Name="Queue panel">
         </ctl:RailItem>
         <ctl:RailItem uen:Region.Name="Inspect" Content="INSPECT" IconData="{StaticResource IconInspectData}" Anchors="{StaticResource RailInspectAnchors}"
                       Variant="Ring" Tip="Inspect" AutomationProperties.Name="Inspect" />
@@ -122,17 +135,487 @@
       <utu:TabBar Grid.Row="2" Height="128" Background="{ThemeResource BackgroundBrush}" Orientation="Vertical" ItemContainerStyle="{StaticResource RailItemStyle}" AutomationProperties.Name="Help">
         <ctl:RailItem Content="KEYS" IconData="{StaticResource IconKeysData}" Anchors="{StaticResource RailKeysAnchors}" Variant="Quadrants"
                       IsSelectable="False" Command="{Binding ShowKeys}" Tip="Keyboard shortcuts" Shortcut="?"
-                      AutomationProperties.Name="Keyboard shortcuts" KeyboardAcceleratorPlacementMode="Hidden">
-          <ctl:RailItem.KeyboardAccelerators>
-            <KeyboardAccelerator Modifiers="Shift" Key="191" />
-          </ctl:RailItem.KeyboardAccelerators>
+                      AutomationProperties.Name="Keyboard shortcuts">
         </ctl:RailItem>
         <ctl:RailItem Content="RESET" Variant="TextOnly" IsSelectable="False" Command="{Binding Reset}"
                       Tip="Reset the demo" AutomationProperties.Name="Reset demo" />
       </utu:TabBar>
     </Grid>
 
+    <!-- ===== queue: work order header, today's anchors, scheduled items, calibration note ===== -->
+    <Grid Grid.Row="1" Grid.Column="1" Width="300" Visibility="{Binding QueueOpen}" Background="{ThemeResource SurfaceBrush}"
+          BorderBrush="{ThemeResource OutlineVariantBrush}" BorderThickness="0,0,1,0" AutomationProperties.Name="Work order queue">
+      <ScrollViewer>
+        <Grid>
+          <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+          </Grid.RowDefinitions>
+
+          <StackPanel Padding="{StaticResource Space300Thickness}" Spacing="{StaticResource Space100}"
+                      BorderBrush="{ThemeResource OutlineVariantBrush}" BorderThickness="0,0,0,1">
+            <TextBlock Text="{Binding WorkOrder.Number}" Style="{StaticResource LabelSmall}" FontFamily="{StaticResource MonoFontFamily}"
+                       Foreground="{ThemeResource PrimaryBrush}" />
+            <TextBlock Text="{Binding WorkOrder.Title}" Style="{StaticResource TitleLarge}" FontWeight="Bold" TextWrapping="WrapWholeWords" />
+            <TextBlock Text="{Binding WorkOrder.Summary}" Style="{StaticResource LabelSmall}" FontFamily="{StaticResource MonoFontFamily}"
+                       Foreground="{ThemeResource OnSurfaceVariantBrush}" TextWrapping="WrapWholeWords" />
+            <Grid ColumnSpacing="{StaticResource Space150}" Margin="{StaticResource Space100TopThickness}">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+              </Grid.ColumnDefinitions>
+              <ProgressBar Value="{Binding Shell.DonePct}" Maximum="100" VerticalAlignment="Center" AutomationProperties.Name="Anchors signed today" />
+              <TextBlock Grid.Column="1" Text="{Binding Shell.DoneText}" Style="{StaticResource LabelSmall}" FontFamily="{StaticResource MonoFontFamily}"
+                         Foreground="{ThemeResource OnSurfaceVariantBrush}" />
+            </Grid>
+          </StackPanel>
+
+          <StackPanel Grid.Row="1" Padding="{StaticResource Space200HorizontalThickness}" Spacing="{StaticResource Space100}">
+            <TextBlock Text="DUE TODAY" Style="{StaticResource LabelMedium}" FontFamily="{StaticResource MonoFontFamily}"
+                       Foreground="{ThemeResource OnSurfaceVariantBrush}" Margin="{StaticResource Space250TopThickness}" />
+            <ItemsControl ItemsSource="{Binding Shell.Queue}" IsTabStop="False" AutomationProperties.Name="Due today">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate><StackPanel Spacing="{StaticResource Space100}" /></ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <Button Style="{StaticResource QueueCardStyle}" ctl:Ink.Border="{Binding Frame}"
+                          Command="{utu:AncestorBinding AncestorType=Page, Path=DataContext.OpenPart}" CommandParameter="{Binding Part}"
+                          AutomationProperties.Name="{Binding Aria}">
+                    <Grid ColumnSpacing="{StaticResource Space150}">
+                      <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="56" />
+                        <ColumnDefinition Width="*" />
+                      </Grid.ColumnDefinitions>
+                      <Image Source="ms-appx:///Assets/Images/sl24_anchor.jpg" Width="56" Height="56" Stretch="UniformToFill" />
+                      <StackPanel Grid.Column="1" Spacing="{StaticResource Space050}" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding Name}" Style="{StaticResource TitleSmall}" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Style="{StaticResource LabelSmall}" FontFamily="{StaticResource MonoFontFamily}" Foreground="{ThemeResource OnSurfaceVariantBrush}">
+                          <Run Text="{Binding Serial}" /><Run Text=" · " /><Run Text="{Binding Location}" />
+                        </TextBlock>
+                        <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space100}" Margin="{StaticResource Space050TopThickness}">
+                          <ItemsControl ItemsSource="{Binding SegmentTones}" VerticalAlignment="Center" IsTabStop="False" AutomationProperties.AccessibilityView="Raw">
+                            <ItemsControl.ItemsPanel>
+                              <ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="{StaticResource Space050}" /></ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                              <DataTemplate><Rectangle Width="12" Height="3" ctl:Ink.Fill="{Binding}" /></DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                          </ItemsControl>
+                          <TextBlock Text="{Binding Stage}" Style="{StaticResource LabelSmall}" FontFamily="{StaticResource MonoFontFamily}"
+                                     ctl:Ink.Foreground="{Binding StageTone}" />
+                        </StackPanel>
+                      </StackPanel>
+                    </Grid>
+                  </Button>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <TextBlock Text="SCHEDULED" Style="{StaticResource LabelMedium}" FontFamily="{StaticResource MonoFontFamily}"
+                       Foreground="{ThemeResource OnSurfaceVariantBrush}" Margin="{StaticResource Space300TopThickness}" />
+            <ItemsControl ItemsSource="{Binding WorkOrder.Scheduled}" IsTabStop="False" AutomationProperties.Name="Scheduled">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate><StackPanel Spacing="{StaticResource Space100}" /></ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <utu:CardContentControl Style="{StaticResource OutlinedCardContentControlStyle}" IsTabStop="False">
+                    <StackPanel Spacing="{StaticResource Space050}" Padding="{StaticResource Space100Thickness}">
+                      <TextBlock Text="{Binding Name}" Style="{StaticResource TitleSmall}" Foreground="{ThemeResource OnSurfaceVariantBrush}" TextTrimming="CharacterEllipsis" />
+                      <TextBlock Style="{StaticResource LabelSmall}" FontFamily="{StaticResource MonoFontFamily}" Foreground="{ThemeResource OnSurfaceVariantBrush}">
+                        <Run Text="{Binding Serial}" /><Run Text=" · " /><Run Text="{Binding Site}" />
+                      </TextBlock>
+                      <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space100}">
+                        <Viewbox Width="12" Height="12">
+                          <Path Data="{StaticResource IconLockData}" Style="{StaticResource StrokeIconStyle}" />
+                        </Viewbox>
+                        <TextBlock Style="{StaticResource LabelSmall}" FontFamily="{StaticResource MonoFontFamily}" Foreground="{ThemeResource OnSurfaceVariantBrush}">
+                          <Run Text="OPENS " /><Run Text="{Binding Due}" />
+                        </TextBlock>
+                      </StackPanel>
+                    </StackPanel>
+                  </utu:CardContentControl>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+
+          <Button Grid.Row="3" Style="{StaticResource QueueCardStyle}" Margin="{StaticResource Space200Thickness}" Command="{Binding GoTools}"
+                  Visibility="{Binding Rail.ToolsDue}" AutomationProperties.Name="{Binding Rail.DueTitle}">
+            <Grid ColumnSpacing="{StaticResource Space150}">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+              </Grid.ColumnDefinitions>
+              <Rectangle Width="8" Height="8" Fill="{ThemeResource TertiaryBrush}" VerticalAlignment="Top" Margin="{StaticResource Space075TopThickness}" />
+              <StackPanel Grid.Column="1" Spacing="{StaticResource Space050}">
+                <TextBlock Text="{Binding Rail.DueTitle}" Style="{StaticResource TitleSmall}" />
+                <TextBlock Text="Covers point 08 on both anchors. Book it in after this work order." Style="{StaticResource BodySmall}"
+                           Foreground="{ThemeResource OnSurfaceVariantBrush}" TextWrapping="WrapWholeWords" />
+              </StackPanel>
+            </Grid>
+          </Button>
+        </Grid>
+      </ScrollViewer>
+    </Grid>
+
     <!-- ===== content region ===== -->
-    <Grid Grid.Row="1" Grid.Column="1" uen:Region.Attached="True" uen:Region.Navigator="Visibility" />
+    <Grid Grid.Row="1" Grid.Column="2" uen:Region.Attached="True" uen:Region.Navigator="Visibility" />
+
+    <!-- ===== toast: one at a time, auto-dismissed by the store; Undo after a verdict, Retry after a failed read ===== -->
+    <!-- xaml-lint: allow card - snackbar surface on the inverse role, not a content card -->
+    <Border Grid.Row="1" Grid.Column="2" Visibility="{Binding Shell.HasToast}" HorizontalAlignment="Center" VerticalAlignment="Bottom"
+            Margin="{StaticResource Space600Thickness}" MinHeight="48" Padding="{StaticResource Space200HorizontalThickness}"
+            CornerRadius="{StaticResource Radius200CornerRadius}" Background="{ThemeResource InverseSurfaceBrush}"
+            AutomationProperties.LiveSetting="Polite" AutomationProperties.Name="{Binding Shell.ToastText}">
+      <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space150}">
+        <Rectangle Width="8" Height="8" VerticalAlignment="Center" ctl:Ink.Fill="{Binding Shell.ToastTone}" />
+        <TextBlock Text="{Binding Shell.ToastText}" Style="{StaticResource TitleSmall}" Foreground="{ThemeResource InverseOnSurfaceBrush}" VerticalAlignment="Center" />
+        <Button Content="Undo" Style="{StaticResource TextButtonStyle}" Foreground="{ThemeResource InversePrimaryBrush}" Command="{Binding Undo}"
+                Visibility="{Binding Shell.HasUndo}" VerticalAlignment="Center" AutomationProperties.Name="Undo last decision" />
+        <Button Content="Retry" Style="{StaticResource TextButtonStyle}" Foreground="{ThemeResource InversePrimaryBrush}" Command="{Binding Retry}"
+                Visibility="{Binding Shell.HasRetry}" VerticalAlignment="Center" AutomationProperties.Name="Retry the reading" />
+      </StackPanel>
+    </Border>
+
+    <!-- ===== inspector: the open part's current step, with a sticky action bar ===== -->
+    <Grid Grid.Row="1" Grid.Column="3" Width="392" Visibility="{Binding InspectorOpen}" Background="{ThemeResource SurfaceBrush}"
+          BorderBrush="{ThemeResource OutlineVariantBrush}" BorderThickness="1,0,0,0" AutomationProperties.Name="Inspector">
+      <Grid.RowDefinitions>
+        <RowDefinition Height="*" />
+        <RowDefinition Height="Auto" />
+      </Grid.RowDefinitions>
+      <ScrollViewer>
+        <StackPanel Padding="{StaticResource Space300Thickness}" Spacing="{StaticResource Space250}">
+
+          <!-- no part: work order overview -->
+          <StackPanel Spacing="{StaticResource Space250}" Visibility="{Binding Shell.Inspector.IsEmpty}">
+            <TextBlock Text="INSPECTOR" Style="{StaticResource LabelSmall}" FontFamily="{StaticResource MonoFontFamily}" Foreground="{ThemeResource OnSurfaceVariantBrush}" />
+            <utu:CardContentControl Style="{StaticResource OutlinedCardContentControlStyle}" IsTabStop="False">
+              <StackPanel Spacing="{StaticResource Space100}" Padding="{StaticResource Space200Thickness}">
+                <TextBlock Text="Nothing selected" Style="{StaticResource TitleMedium}" />
+                <TextBlock Text="Open a part from the queue. Its procedure, readings and decisions show up here, one point at a time."
+                           Style="{StaticResource BodyMedium}" Foreground="{ThemeResource OnSurfaceVariantBrush}" TextWrapping="WrapWholeWords" />
+              </StackPanel>
+            </utu:CardContentControl>
+            <Grid RowSpacing="{StaticResource Space150}">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+              </Grid.ColumnDefinitions>
+              <Grid.RowDefinitions>
+                <RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition />
+              </Grid.RowDefinitions>
+              <TextBlock Text="Proof load" Style="{StaticResource BodyMedium}" Foreground="{ThemeResource OnSurfaceVariantBrush}" />
+              <TextBlock Grid.Column="1" Text="80 kN" Style="{StaticResource LabelLarge}" FontFamily="{StaticResource MonoFontFamily}" />
+              <TextBlock Grid.Row="1" Text="Minimum safety factor" Style="{StaticResource BodyMedium}" Foreground="{ThemeResource OnSurfaceVariantBrush}" />
+              <TextBlock Grid.Row="1" Grid.Column="1" Text="1.50" Style="{StaticResource LabelLarge}" FontFamily="{StaticResource MonoFontFamily}" />
+              <TextBlock Grid.Row="2" Text="Points per anchor" Style="{StaticResource BodyMedium}" Foreground="{ThemeResource OnSurfaceVariantBrush}" />
+              <TextBlock Grid.Row="2" Grid.Column="1" Text="8" Style="{StaticResource LabelLarge}" FontFamily="{StaticResource MonoFontFamily}" />
+              <TextBlock Grid.Row="3" Text="Standard" Style="{StaticResource BodyMedium}" Foreground="{ThemeResource OnSurfaceVariantBrush}" />
+              <TextBlock Grid.Row="3" Grid.Column="1" Text="ASME B30.26" Style="{StaticResource LabelLarge}" FontFamily="{StaticResource MonoFontFamily}" />
+            </Grid>
+          </StackPanel>
+
+          <!-- macro view (steps 1–2): the photo zoomed onto the ID mark or the selected point -->
+          <!-- xaml-lint: allow card - image clip frame -->
+          <Border Height="232" CornerRadius="{StaticResource Radius200CornerRadius}" Visibility="{Binding Shell.Inspector.HasMacro}"
+                  ctl:Ink.Border="{Binding Shell.Inspector.Macro.RingTone}" AutomationProperties.AccessibilityView="Raw">
+            <ctl:MacroLens Source="ms-appx:///Assets/Images/sl24_anchor.jpg" Zoom="{Binding Shell.Inspector.Macro.Zoom}"
+                           X="{Binding Shell.Inspector.Macro.X}" Y="{Binding Shell.Inspector.Macro.Y}">
+              <Ellipse Width="56" Height="56" StrokeThickness="1" ctl:Ink.Stroke="{Binding Shell.Inspector.Macro.RingTone}" />
+              <Border HorizontalAlignment="Left" VerticalAlignment="Top" Margin="{StaticResource Space150Thickness}" Padding="{StaticResource Space100HorizontalThickness}"
+                      Background="{ThemeResource InverseSurfaceBrush}" CornerRadius="{StaticResource Radius050CornerRadius}">
+                <TextBlock Text="{Binding Shell.Inspector.Macro.Label}" Style="{StaticResource LabelSmall}" FontFamily="{StaticResource MonoFontFamily}"
+                           Foreground="{ThemeResource InverseOnSurfaceBrush}" />
+              </Border>
+              <ProgressBar IsIndeterminate="True" VerticalAlignment="Bottom" Visibility="{Binding Shell.Inspector.Scanning}" AutomationProperties.Name="Scanning" />
+            </ctl:MacroLens>
+          </Border>
+
+          <!-- step 1 · identify -->
+          <StackPanel Spacing="{StaticResource Space250}" Visibility="{Binding Shell.Inspector.IsIdentify}">
+            <StackPanel Spacing="{StaticResource Space100}">
+              <TextBlock Text="STEP 01 · IDENTIFY" Style="{StaticResource LabelSmall}" FontFamily="{StaticResource MonoFontFamily}" Foreground="{ThemeResource PrimaryBrush}" />
+              <TextBlock Text="{Binding Shell.Inspector.IdentifyTitle}" Style="{StaticResource HeadlineSmall}" FontWeight="Bold" TextWrapping="WrapWholeWords" />
+              <TextBlock Text="{Binding Shell.Inspector.IdentifyBody}" Style="{StaticResource BodyMedium}" Foreground="{ThemeResource OnSurfaceVariantBrush}" TextWrapping="WrapWholeWords" />
+            </StackPanel>
+            <ItemsControl ItemsSource="{Binding Shell.Inspector.IdRows}" IsTabStop="False" BorderBrush="{ThemeResource OutlineVariantBrush}" BorderThickness="0,1,0,0">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <Grid MinHeight="44" BorderBrush="{ThemeResource OutlineVariantBrush}" BorderThickness="0,0,0,1">
+                    <TextBlock Text="{Binding Key}" Style="{StaticResource BodyMedium}" Foreground="{ThemeResource OnSurfaceVariantBrush}" VerticalAlignment="Center" />
+                    <TextBlock Text="{Binding Value}" Style="{StaticResource LabelLarge}" FontFamily="{StaticResource MonoFontFamily}" HorizontalAlignment="Right"
+                               VerticalAlignment="Center" ctl:Ink.Foreground="{Binding Tone}" />
+                  </Grid>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+
+          <!-- step 2 · inspect point -->
+          <StackPanel Spacing="{StaticResource Space250}" Visibility="{Binding Shell.Inspector.IsInspect}">
+            <StackPanel Spacing="{StaticResource Space050}">
+              <Grid>
+                <TextBlock Text="{Binding Shell.Inspector.Point.Eyebrow}" Style="{StaticResource LabelSmall}" FontFamily="{StaticResource MonoFontFamily}"
+                           Foreground="{ThemeResource PrimaryBrush}" VerticalAlignment="Center" />
+                <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space100}" HorizontalAlignment="Right" VerticalAlignment="Center">
+                  <Grid Width="8" Height="8" VerticalAlignment="Center">
+                    <Ellipse StrokeThickness="1.5" Visibility="{Binding Shell.Inspector.Point.IsRound}" ctl:Ink.Stroke="{Binding Shell.Inspector.Point.StateTone}" />
+                    <Rectangle Visibility="{Binding Shell.Inspector.Point.IsSquare}" ctl:Ink.Fill="{Binding Shell.Inspector.Point.StateTone}" />
+                    <Rectangle StrokeThickness="1.5" Visibility="{Binding Shell.Inspector.Point.IsDiamond}" ctl:Ink.Stroke="{Binding Shell.Inspector.Point.StateTone}"
+                               RenderTransformOrigin="0.5,0.5">
+                      <Rectangle.RenderTransform><RotateTransform Angle="45" /></Rectangle.RenderTransform>
+                    </Rectangle>
+                  </Grid>
+                  <TextBlock Text="{Binding Shell.Inspector.Point.State}" Style="{StaticResource LabelSmall}" FontFamily="{StaticResource MonoFontFamily}"
+                             ctl:Ink.Foreground="{Binding Shell.Inspector.Point.StateTone}" />
+                </StackPanel>
+              </Grid>
+              <TextBlock Text="{Binding Shell.Inspector.Point.Title}" Style="{StaticResource HeadlineSmall}" FontWeight="Bold" TextWrapping="WrapWholeWords" />
+            </StackPanel>
+
+            <Grid ColumnSpacing="{StaticResource Space150}">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition /><ColumnDefinition /><ColumnDefinition />
+              </Grid.ColumnDefinitions>
+              <StackPanel Spacing="{StaticResource Space050}">
+                <TextBlock Text="NOMINAL" Style="{StaticResource LabelSmall}" FontFamily="{StaticResource MonoFontFamily}" Foreground="{ThemeResource OnSurfaceVariantBrush}" />
+                <TextBlock Text="{Binding Shell.Inspector.Point.Nominal}" Style="{StaticResource LabelLarge}" FontFamily="{StaticResource MonoFontFamily}" />
+              </StackPanel>
+              <StackPanel Grid.Column="1" Spacing="{StaticResource Space050}">
+                <TextBlock Text="TOLERANCE" Style="{StaticResource LabelSmall}" FontFamily="{StaticResource MonoFontFamily}" Foreground="{ThemeResource OnSurfaceVariantBrush}" />
+                <TextBlock Style="{StaticResource LabelLarge}" FontFamily="{StaticResource MonoFontFamily}"><Run Text="±" /><Run Text="{Binding Shell.Inspector.Point.Tolerance}" /></TextBlock>
+              </StackPanel>
+              <StackPanel Grid.Column="2" Spacing="{StaticResource Space050}">
+                <TextBlock Text="TOOL" Style="{StaticResource LabelSmall}" FontFamily="{StaticResource MonoFontFamily}" Foreground="{ThemeResource OnSurfaceVariantBrush}" />
+                <TextBlock Text="{Binding Shell.Inspector.Point.Tool}" Style="{StaticResource LabelLarge}" FontFamily="{StaticResource MonoFontFamily}" />
+              </StackPanel>
+            </Grid>
+
+            <utu:CardContentControl Style="{StaticResource FilledCardContentControlStyle}" IsTabStop="False">
+              <StackPanel Padding="{StaticResource Space200Thickness}" Spacing="{StaticResource Space100}">
+                <Grid>
+                  <TextBlock Text="READING" Style="{StaticResource LabelSmall}" FontFamily="{StaticResource MonoFontFamily}" Foreground="{ThemeResource OnSurfaceVariantBrush}" />
+                  <TextBlock Text="{Binding Shell.Inspector.Point.Unit}" Style="{StaticResource LabelSmall}" FontFamily="{StaticResource MonoFontFamily}"
+                             Foreground="{ThemeResource OnSurfaceVariantBrush}" HorizontalAlignment="Right" />
+                </Grid>
+                <Grid Height="72">
+                  <StackPanel Spacing="{StaticResource Space150}" VerticalAlignment="Center" Visibility="{Binding Shell.Inspector.Capturing}">
+                    <TextBlock Style="{StaticResource BodyMedium}" FontFamily="{StaticResource MonoFontFamily}" Foreground="{ThemeResource OnSurfaceVariantBrush}">
+                      <Run Text="Reading " /><Run Text="{Binding Shell.Inspector.Point.Tool}" /><Run Text="…" />
+                    </TextBlock>
+                    <ProgressBar IsIndeterminate="True" AutomationProperties.Name="Reading" />
+                  </StackPanel>
+                  <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space150}" VerticalAlignment="Center" Visibility="{Binding Shell.Inspector.NotCapturing}">
+                    <TextBlock Text="{Binding Shell.Inspector.Point.Value}" Style="{StaticResource DisplayMedium}" FontWeight="ExtraBold"
+                               ctl:Ink.Foreground="{Binding Shell.Inspector.Point.ValueTone}" AutomationProperties.Name="Reading value" />
+                    <TextBlock Text="{Binding Shell.Inspector.Point.Delta}" Style="{StaticResource LabelMedium}" FontFamily="{StaticResource MonoFontFamily}"
+                               VerticalAlignment="Bottom" Margin="{StaticResource Space150BottomThickness}" ctl:Ink.Foreground="{Binding Shell.Inspector.Point.DeltaTone}" />
+                  </StackPanel>
+                </Grid>
+                <!-- tolerance band: the middle half is in band; the marker sits at the reading -->
+                <Grid Height="36" AutomationProperties.AccessibilityView="Raw">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition /><ColumnDefinition /><ColumnDefinition /><ColumnDefinition />
+                  </Grid.ColumnDefinitions>
+                  <Rectangle Grid.ColumnSpan="4" Height="4" VerticalAlignment="Top" Margin="{StaticResource Space150TopThickness}" Fill="{ThemeResource OutlineVariantBrush}" />
+                  <Rectangle Grid.Column="1" Grid.ColumnSpan="2" Height="4" VerticalAlignment="Top" Margin="{StaticResource Space150TopThickness}" Fill="{ThemeResource OutlineBrush}" />
+                  <Rectangle Grid.Column="2" Width="1" Height="16" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="{StaticResource Space075TopThickness}" Fill="{ThemeResource OnSurfaceBrush}" />
+                  <TextBlock Grid.Column="1" Text="{Binding Shell.Inspector.Point.Low}" Style="{StaticResource LabelSmall}" FontFamily="{StaticResource MonoFontFamily}"
+                             Foreground="{ThemeResource OnSurfaceVariantBrush}" VerticalAlignment="Bottom" />
+                  <TextBlock Grid.Column="2" Text="{Binding Shell.Inspector.Point.High}" Style="{StaticResource LabelSmall}" FontFamily="{StaticResource MonoFontFamily}"
+                             Foreground="{ThemeResource OnSurfaceVariantBrush}" VerticalAlignment="Bottom" HorizontalAlignment="Right" />
+                  <ctl:BandMarker Grid.ColumnSpan="4" Percent="{Binding Shell.Inspector.Point.MarkPct}" Visibility="{Binding Shell.Inspector.Point.HasReading}">
+                    <Polygon Points="0,0 12,0 6,9" ctl:Ink.Fill="{Binding Shell.Inspector.Point.MarkerTone}" />
+                  </ctl:BandMarker>
+                </Grid>
+              </StackPanel>
+            </utu:CardContentControl>
+
+            <StackPanel BorderBrush="{ThemeResource OutlineVariantBrush}" BorderThickness="0,1,0,0">
+              <Button Style="{StaticResource DisclosureStyle}" Command="{Binding ToggleProcedure}" AutomationProperties.Name="Procedure">
+                <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space150}">
+                  <Viewbox Width="14" Height="14" RenderTransformOrigin="0.5,0.5">
+                    <Viewbox.RenderTransform><RotateTransform Angle="{Binding Shell.Inspector.ProcedureAngle}" /></Viewbox.RenderTransform>
+                    <Path Data="{StaticResource IconChevData}" Style="{StaticResource StrokeIconStyle}" StrokeThickness="2" />
+                  </Viewbox>
+                  <TextBlock Text="Procedure" />
+                </StackPanel>
+              </Button>
+              <TextBlock Text="{Binding Shell.Inspector.Point.Procedure}" Style="{StaticResource BodyMedium}" Foreground="{ThemeResource OnSurfaceVariantBrush}"
+                         TextWrapping="WrapWholeWords" Margin="{StaticResource Space300LeftThickness}" Padding="{StaticResource Space200BottomThickness}"
+                         Visibility="{Binding Shell.Inspector.ShowProcedure}" />
+              <Button Style="{StaticResource DisclosureStyle}" Command="{Binding ToggleHistory}" AutomationProperties.Name="Last inspection">
+                <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space150}">
+                  <Viewbox Width="14" Height="14" RenderTransformOrigin="0.5,0.5">
+                    <Viewbox.RenderTransform><RotateTransform Angle="{Binding Shell.Inspector.HistoryAngle}" /></Viewbox.RenderTransform>
+                    <Path Data="{StaticResource IconChevData}" Style="{StaticResource StrokeIconStyle}" StrokeThickness="2" />
+                  </Viewbox>
+                  <TextBlock Text="Last inspection · DEC 2025" />
+                </StackPanel>
+              </Button>
+              <Grid Margin="{StaticResource Space300LeftThickness}" Padding="{StaticResource Space200BottomThickness}" Visibility="{Binding Shell.Inspector.ShowHistory}">
+                <TextBlock Style="{StaticResource LabelMedium}" FontFamily="{StaticResource MonoFontFamily}" Foreground="{ThemeResource OnSurfaceVariantBrush}">
+                  <Run Text="{Binding Shell.Inspector.Point.Last}" /><Run Text=" · PASS" />
+                </TextBlock>
+                <TextBlock Text="{Binding Shell.Inspector.Point.Trend}" Style="{StaticResource LabelMedium}" FontFamily="{StaticResource MonoFontFamily}"
+                           Foreground="{ThemeResource OnSurfaceVariantBrush}" HorizontalAlignment="Right" />
+              </Grid>
+            </StackPanel>
+          </StackPanel>
+
+          <!-- step 3 · load check -->
+          <StackPanel Spacing="{StaticResource Space250}" Visibility="{Binding Shell.Inspector.IsLoadCheck}">
+            <StackPanel Spacing="{StaticResource Space100}">
+              <TextBlock Text="STEP 03 · LOAD CHECK" Style="{StaticResource LabelSmall}" FontFamily="{StaticResource MonoFontFamily}" Foreground="{ThemeResource PrimaryBrush}" />
+              <TextBlock Text="{Binding Shell.Inspector.LoadCheck.Title}" Style="{StaticResource HeadlineSmall}" FontWeight="Bold" TextWrapping="WrapWholeWords" />
+              <TextBlock Text="{Binding Shell.Inspector.LoadCheck.Body}" Style="{StaticResource BodyMedium}" Foreground="{ThemeResource OnSurfaceVariantBrush}" TextWrapping="WrapWholeWords" />
+            </StackPanel>
+            <utu:CardContentControl Style="{StaticResource FilledCardContentControlStyle}" IsTabStop="False">
+              <StackPanel Padding="{StaticResource Space200Thickness}" Spacing="{StaticResource Space150}">
+                <Grid>
+                  <TextBlock Text="SAFETY FACTOR @ 80 kN" Style="{StaticResource LabelSmall}" FontFamily="{StaticResource MonoFontFamily}" Foreground="{ThemeResource OnSurfaceVariantBrush}" />
+                  <TextBlock Text="{Binding Shell.Inspector.LoadCheck.Tag}" Style="{StaticResource LabelSmall}" FontFamily="{StaticResource MonoFontFamily}"
+                             HorizontalAlignment="Right" ctl:Ink.Foreground="{Binding Shell.Inspector.LoadCheck.TagTone}" />
+                </Grid>
+                <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space150}">
+                  <TextBlock Text="{Binding Shell.Inspector.LoadCheck.Big}" Style="{StaticResource DisplayMedium}" FontWeight="ExtraBold"
+                             ctl:Ink.Foreground="{Binding Shell.Inspector.LoadCheck.BigTone}" AutomationProperties.Name="Safety factor" />
+                  <TextBlock Text="min 1.50" Style="{StaticResource LabelMedium}" FontFamily="{StaticResource MonoFontFamily}"
+                             Foreground="{ThemeResource OnSurfaceVariantBrush}" VerticalAlignment="Bottom" Margin="{StaticResource Space150BottomThickness}" />
+                </StackPanel>
+                <!-- the 1.50 minimum sits at 60 % of a 2.5 scale -->
+                <Grid Height="36" AutomationProperties.AccessibilityView="Raw">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="3*" /><ColumnDefinition Width="2*" />
+                  </Grid.ColumnDefinitions>
+                  <ProgressBar Grid.ColumnSpan="2" Value="{Binding Shell.Inspector.LoadCheck.Pct}" Maximum="100" VerticalAlignment="Top"
+                               Margin="{StaticResource Space150TopThickness}" ctl:Ink.Foreground="{Binding Shell.Inspector.LoadCheck.BarTone}" />
+                  <Rectangle Grid.Column="1" Width="2" Height="18" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="{StaticResource Space050TopThickness}" Fill="{ThemeResource OnSurfaceBrush}" />
+                  <TextBlock Grid.Column="1" Text="1.50" Style="{StaticResource LabelSmall}" FontFamily="{StaticResource MonoFontFamily}"
+                             Foreground="{ThemeResource OnSurfaceVariantBrush}" VerticalAlignment="Bottom" />
+                </Grid>
+                <Grid RowSpacing="{StaticResource Space100}" Padding="{StaticResource Space150TopThickness}" BorderBrush="{ThemeResource OutlineVariantBrush}" BorderThickness="0,1,0,0">
+                  <Grid.RowDefinitions>
+                    <RowDefinition /><RowDefinition /><RowDefinition />
+                  </Grid.RowDefinitions>
+                  <TextBlock Text="Applied load" Style="{StaticResource BodyMedium}" Foreground="{ThemeResource OnSurfaceVariantBrush}" />
+                  <TextBlock Text="{Binding Shell.Inspector.LoadCheck.LoadText}" Style="{StaticResource LabelLarge}" FontFamily="{StaticResource MonoFontFamily}" HorizontalAlignment="Right" />
+                  <TextBlock Grid.Row="1" Text="Peak stress" Style="{StaticResource BodyMedium}" Foreground="{ThemeResource OnSurfaceVariantBrush}" />
+                  <TextBlock Grid.Row="1" Text="{Binding Shell.Inspector.LoadCheck.PeakText}" Style="{StaticResource LabelLarge}" FontFamily="{StaticResource MonoFontFamily}" HorizontalAlignment="Right" />
+                  <TextBlock Grid.Row="2" Text="Hot spot" Style="{StaticResource BodyMedium}" Foreground="{ThemeResource OnSurfaceVariantBrush}" />
+                  <TextBlock Grid.Row="2" Text="{Binding Shell.Inspector.LoadCheck.PeakAt}" Style="{StaticResource LabelLarge}" FontFamily="{StaticResource MonoFontFamily}"
+                             HorizontalAlignment="Right" ctl:Ink.Foreground="{Binding Shell.Inspector.LoadCheck.HotTone}" />
+                </Grid>
+              </StackPanel>
+            </utu:CardContentControl>
+            <StackPanel BorderBrush="{ThemeResource OutlineVariantBrush}" BorderThickness="0,1,0,0">
+              <Button Style="{StaticResource DisclosureStyle}" Command="{Binding ToggleManualLoad}" AutomationProperties.Name="Set the load by hand">
+                <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space150}">
+                  <Viewbox Width="14" Height="14" RenderTransformOrigin="0.5,0.5">
+                    <Viewbox.RenderTransform><RotateTransform Angle="{Binding Shell.Inspector.ManualAngle}" /></Viewbox.RenderTransform>
+                    <Path Data="{StaticResource IconChevData}" Style="{StaticResource StrokeIconStyle}" StrokeThickness="2" />
+                  </Viewbox>
+                  <TextBlock Text="Set the load by hand" />
+                </StackPanel>
+              </Button>
+              <Slider Minimum="0" Maximum="140" StepFrequency="1" Value="{Binding ManualLoad, Mode=TwoWay}" Header="LOAD (kN)"
+                      Margin="{StaticResource Space300LeftThickness}" Visibility="{Binding Shell.Inspector.ShowManualLoad}" AutomationProperties.Name="Proof load in kilonewtons" />
+            </StackPanel>
+          </StackPanel>
+
+          <!-- step 4 · release -->
+          <StackPanel Spacing="{StaticResource Space250}" Visibility="{Binding Shell.Inspector.IsRelease}">
+            <StackPanel Spacing="{StaticResource Space100}">
+              <TextBlock Text="STEP 04 · RELEASE" Style="{StaticResource LabelSmall}" FontFamily="{StaticResource MonoFontFamily}" Foreground="{ThemeResource PrimaryBrush}" />
+              <TextBlock Text="{Binding Shell.Inspector.Release.Title}" Style="{StaticResource HeadlineMedium}" FontWeight="ExtraBold" TextWrapping="WrapWholeWords"
+                         ctl:Ink.Foreground="{Binding Shell.Inspector.Release.TitleTone}" />
+              <TextBlock Text="{Binding Shell.Inspector.Release.Body}" Style="{StaticResource BodyMedium}" Foreground="{ThemeResource OnSurfaceVariantBrush}" TextWrapping="WrapWholeWords" />
+            </StackPanel>
+            <Grid RowSpacing="{StaticResource Space150}" Padding="{StaticResource Space200TopThickness}" BorderBrush="{ThemeResource OutlineVariantBrush}" BorderThickness="0,1,0,0">
+              <Grid.RowDefinitions>
+                <RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition />
+              </Grid.RowDefinitions>
+              <TextBlock Text="Points" Style="{StaticResource BodyMedium}" Foreground="{ThemeResource OnSurfaceVariantBrush}" />
+              <TextBlock Text="{Binding Shell.Inspector.Release.Points}" Style="{StaticResource LabelLarge}" FontFamily="{StaticResource MonoFontFamily}" HorizontalAlignment="Right"
+                         ctl:Ink.Foreground="{Binding Shell.Inspector.Release.PointsTone}" />
+              <TextBlock Grid.Row="1" Text="Proof test" Style="{StaticResource BodyMedium}" Foreground="{ThemeResource OnSurfaceVariantBrush}" />
+              <TextBlock Grid.Row="1" Text="{Binding Shell.Inspector.Release.ProofText}" Style="{StaticResource LabelLarge}" FontFamily="{StaticResource MonoFontFamily}" HorizontalAlignment="Right"
+                         ctl:Ink.Foreground="{Binding Shell.Inspector.Release.ProofTone}" />
+              <TextBlock Grid.Row="2" Text="Inspector" Style="{StaticResource BodyMedium}" Foreground="{ThemeResource OnSurfaceVariantBrush}" />
+              <TextBlock Grid.Row="2" Text="Inspector 07" Style="{StaticResource LabelLarge}" FontFamily="{StaticResource MonoFontFamily}" HorizontalAlignment="Right" />
+              <TextBlock Grid.Row="3" Text="Signed" Style="{StaticResource BodyMedium}" Foreground="{ThemeResource OnSurfaceVariantBrush}" />
+              <TextBlock Grid.Row="3" Text="{Binding Shell.Inspector.Release.SignedText}" Style="{StaticResource LabelLarge}" FontFamily="{StaticResource MonoFontFamily}" HorizontalAlignment="Right" />
+            </Grid>
+            <utu:CardContentControl Style="{StaticResource FilledCardContentControlStyle}" IsTabStop="False" Visibility="{Binding Shell.Inspector.Release.Signing}">
+              <StackPanel Padding="{StaticResource Space200Thickness}" Spacing="{StaticResource Space100}">
+                <TextBlock Text="When you sign" Style="{StaticResource TitleSmall}" />
+                <ItemsControl ItemsSource="{Binding Shell.Inspector.Release.SignLines}" IsTabStop="False">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                      <TextBlock Text="{Binding}" Style="{StaticResource BodyMedium}" Foreground="{ThemeResource OnSurfaceVariantBrush}" TextWrapping="WrapWholeWords"
+                                 Margin="{StaticResource Space050BottomThickness}" />
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </StackPanel>
+            </utu:CardContentControl>
+            <utu:CardContentControl Style="{StaticResource FilledCardContentControlStyle}" IsTabStop="False" Visibility="{Binding Shell.Inspector.Release.Submitted}">
+              <StackPanel Orientation="Horizontal" Padding="{StaticResource Space200Thickness}" Spacing="{StaticResource Space150}">
+                <Viewbox Width="28" Height="28" VerticalAlignment="Center">
+                  <Path Data="{StaticResource IconCheckData}" Style="{StaticResource StrokeIconStyle}" StrokeThickness="2" ctl:Ink.Stroke="{Binding Shell.Inspector.Release.TitleTone}" />
+                </Viewbox>
+                <StackPanel Spacing="{StaticResource Space050}">
+                  <TextBlock Text="{Binding Shell.Inspector.Release.SavedTitle}" Style="{StaticResource TitleSmall}" />
+                  <TextBlock Text="Synced to the work order and the asset history." Style="{StaticResource BodySmall}" Foreground="{ThemeResource OnSurfaceVariantBrush}" />
+                </StackPanel>
+              </StackPanel>
+            </utu:CardContentControl>
+          </StackPanel>
+        </StackPanel>
+      </ScrollViewer>
+
+      <!-- sticky action bar -->
+      <StackPanel Grid.Row="1" Visibility="{Binding Shell.Inspector.HasActions}" Spacing="{StaticResource Space150}"
+                  Padding="{StaticResource Space300Thickness}" BorderBrush="{ThemeResource OutlineVariantBrush}" BorderThickness="0,1,0,0">
+        <ItemsControl ItemsSource="{Binding Shell.Inspector.Actions}" IsTabStop="False" AutomationProperties.Name="Actions">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate><utu:AutoLayout Orientation="Horizontal" Spacing="{StaticResource Space100}" /></ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate>
+              <Grid>
+                <Button Style="{StaticResource ActionFilledStyle}" Visibility="{Binding ShowFilled}" IsEnabled="{Binding IsEnabled}"
+                        Command="{utu:AncestorBinding AncestorType=Page, Path=DataContext.Act}" CommandParameter="{Binding Id}"
+                        AutomationProperties.Name="{Binding Aria}">
+                  <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space100}">
+                    <TextBlock Text="{Binding Label}" />
+                    <ContentControl Content="{Binding Key}" Style="{StaticResource KeycapStyle}" Foreground="{ThemeResource OnPrimaryBrush}" Visibility="{Binding HasKey}" />
+                  </StackPanel>
+                </Button>
+                <Button Style="{StaticResource ActionOutlinedStyle}" Visibility="{Binding ShowOutlined}" IsEnabled="{Binding IsEnabled}" ctl:Ink.Border="{Binding Frame}"
+                        Command="{utu:AncestorBinding AncestorType=Page, Path=DataContext.Act}" CommandParameter="{Binding Id}"
+                        AutomationProperties.Name="{Binding Aria}">
+                  <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space100}">
+                    <TextBlock Text="{Binding Label}" />
+                    <ContentControl Content="{Binding Key}" Style="{StaticResource KeycapStyle}" Visibility="{Binding HasKey}" />
+                  </StackPanel>
+                </Button>
+                <ctl:HoldButton Style="{StaticResource ActionFilledStyle}" Visibility="{Binding IsHold}" Content="{Binding Label}"
+                                PressCommand="{utu:AncestorBinding AncestorType=Page, Path=DataContext.HoldStart}"
+                                ReleaseCommand="{utu:AncestorBinding AncestorType=Page, Path=DataContext.HoldEnd}"
+                                AutomationProperties.Name="{Binding Aria}" />
+              </Grid>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <TextBlock Text="{Binding Shell.Inspector.Hint}" Style="{StaticResource LabelSmall}" FontFamily="{StaticResource MonoFontFamily}"
+                   Foreground="{ThemeResource OnSurfaceVariantBrush}" TextWrapping="WrapWholeWords" />
+      </StackPanel>
+    </Grid>
   </Grid>
 </Page>

@@ -64,4 +64,47 @@
       </Setter.Value>
     </Setter>
   </Style>
+  <!-- Queue card (prototype .qcard): outlined, 8 px radius, content left-aligned. The open card's frame takes the accent (ctl:Ink.Border). -->
+  <Style x:Key="QueueCardStyle" TargetType="Button" BasedOn="{StaticResource OutlinedButtonStyle}">
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    <Setter Property="VerticalContentAlignment" Value="Stretch" />
+    <Setter Property="Padding" Value="{StaticResource Space100Thickness}" />
+    <Setter Property="CornerRadius" Value="{StaticResource Radius200CornerRadius}" />
+    <Setter Property="Foreground" Value="{ThemeResource OnSurfaceBrush}" />
+    <Setter Property="MinHeight" Value="72" />
+  </Style>
+
+  <!-- Disclosure row (prototype .disc): full-width text button, 44 px, chevron turns 90° when open. -->
+  <Style x:Key="DisclosureStyle" TargetType="Button" BasedOn="{StaticResource TextButtonStyle}">
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="HorizontalContentAlignment" Value="Left" />
+    <Setter Property="MinHeight" Value="44" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="CornerRadius" Value="0" />
+    <Setter Property="Foreground" Value="{ThemeResource OnSurfaceBrush}" />
+  </Style>
+
+  <!-- Inspector action bar buttons: 48 px, 6 px radius, stretched across their slot. -->
+  <Style x:Key="ActionFilledStyle" TargetType="Button" BasedOn="{StaticResource FilledButtonStyle}">
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="MinHeight" Value="48" />
+    <Setter Property="CornerRadius" Value="{StaticResource Radius200CornerRadius}" />
+  </Style>
+  <Style x:Key="ActionOutlinedStyle" TargetType="Button" BasedOn="{StaticResource OutlinedButtonStyle}">
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="MinHeight" Value="48" />
+    <Setter Property="CornerRadius" Value="{StaticResource Radius200CornerRadius}" />
+  </Style>
+
+  <!-- Hotspot on the part photo: a bare 48 px hit target; the marks inside draw every state. -->
+  <Style x:Key="HotspotStyle" TargetType="Button">
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="Button">
+          <ContentPresenter Background="Transparent" Content="{TemplateBinding Content}" />
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
 </ResourceDictionary>

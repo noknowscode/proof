@@ -14,6 +14,32 @@ public static class Palette
     public const string GoInspect = "go:inspect", GoRecords = "go:records", GoTools = "go:tools";
     public const string ToggleQueue = "layout:queue", ToggleInspector = "layout:inspector";
     public const string ToggleTheme = "view:theme", ShowKeys = "help:keys", Reset = "help:reset";
+    public const string ToggleMotion = "view:motion", ToggleLoupe = "view:loupe", Capture = "action:capture", RunTest = "action:test";
+    public const string OpenPrefix = "queue:", PointPrefix = "point:", ModePrefix = "mode:";
+
+    /// <summary>Every command for the workbench state, in the prototype's group order: Queue, Points, View, Action, then the shell's.</summary>
+    public static ImmutableList<PaletteCommand> Commands(WorkbenchState s, bool queueOpen, bool inspectorOpen, bool dark, bool reducedMotion)
+    {
+        var list = ImmutableList.CreateBuilder<PaletteCommand>();
+        foreach (var q in Catalog.Queue.Where(q => !q.IsScheduled))
+            list.Add(new(OpenPrefix + q.Part, $"Open {q.Name} {q.Serial}", "Queue"));
+        var p = s.Current;
+        if (p is { Step: >= 2 })
+            for (var i = 0; i < Catalog.Points.Count; i++)
+                list.Add(new(PointPrefix + i, $"Go to point {WorkbenchView.Pad(i)} · {Catalog.Points[i].Title}", "Points", (i + 1).ToString()));
+        if (p is not null)
+        {
+            list.Add(new(ModePrefix + ViewMode.Photo, "Photo view", "View", "V"));
+            list.Add(new(ModePrefix + ViewMode.Wire, "Wireframe view", "View", "V"));
+            if (p.MaxStep >= 3) list.Add(new(ModePrefix + ViewMode.Stress, "Stress test view", "View", "V"));
+            list.Add(new(ToggleLoupe, (s.Loupe ? "Hide" : "Show") + " X-ray loupe", "View", "L"));
+            if (p.Step == 2 && p.Reads[p.Selected] is null) list.Add(new(Capture, "Capture reading", "Action", "↵"));
+            if (p.Step == 3) list.Add(new(RunTest, "Run proof test", "Action"));
+        }
+        list.AddRange(ShellCommands(queueOpen, inspectorOpen, dark).Where(c => c.Id != GoInspect || p is null));
+        list.Insert(list.FindIndex(c => c.Id == ShowKeys), new(ToggleMotion, reducedMotion ? "Turn reduced motion off" : "Reduce motion", "View"));
+        return list.ToImmutable();
+    }
 
     /// <summary>Shell-level commands, in the prototype's group order (Go to, Layout, View, Help).
     /// Inspection commands (Queue, Points, View modes, Action) join when the inspect screen exists.</summary>

@@ -9,7 +9,7 @@ public enum ToastKind { Info, Ok, Warn }
 /// <summary>What is running for the active part. Only one simulated tool works at a time.</summary>
 public enum Busy { None, Scanning, Capturing, Testing }
 
-public sealed record Toast(int Id, string Text, ToastKind Kind, bool CanUndo)
+public sealed record Toast(int Id, string Text, ToastKind Kind, bool CanUndo, bool CanRetry = false)
 {
     public bool IsWarn => Kind == ToastKind.Warn;
 }
@@ -68,8 +68,8 @@ public static class WorkbenchRules
         return s with { Events = events.Count > 60 ? events.RemoveRange(60, events.Count - 60) : events };
     }
 
-    public static WorkbenchState WithToast(WorkbenchState s, string text, ToastKind kind, bool undo = false) =>
-        s with { Toast = new Toast(s.ToastSeq + 1, text, kind, undo), ToastSeq = s.ToastSeq + 1 };
+    public static WorkbenchState WithToast(WorkbenchState s, string text, ToastKind kind, bool undo = false, bool retry = false) =>
+        s with { Toast = new Toast(s.ToastSeq + 1, text, kind, undo, retry), ToastSeq = s.ToastSeq + 1 };
 
     public static WorkbenchState DismissToast(WorkbenchState s, int id) => s.Toast?.Id == id ? s with { Toast = null } : s;
 
@@ -157,6 +157,17 @@ public static class WorkbenchRules
         var c = Catalog.Points[point];
         var next = SetCurrent(s, i => InspectionRules.Capture(i, point, reading)) with { Busy = Busy.None };
         return Log(next, at, $"Read {c.Code} {reading:0.00} {c.Unit} · {c.Tool}");
+    }
+
+    /// <summary>The simulated tool did not answer. Nothing is recorded; the toast offers Retry.</summary>
+    public static WorkbenchState CaptureFailed(WorkbenchState s, int part, int point, DateTimeOffset at)
+    {
+        if (s.Busy != Busy.Capturing) return s;
+        var next = s with { Busy = Busy.None };
+        if (s.Active != part) return next;
+        var tool = Catalog.Points[point].Tool;
+        next = Log(next, at, $"Read failed · {tool} did not answer");
+        return WithToast(next, $"{tool} did not answer · nothing recorded", ToastKind.Warn, retry: true);
     }
 
     public static WorkbenchState Decide(WorkbenchState s, Verdict v, DateTimeOffset at)

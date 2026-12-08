@@ -11,6 +11,19 @@ public enum Mark { Open, Pass, Fail, Flag }
 
 public enum Segment { Todo, Current, Done }
 
+/// <summary>Shape flags for a <see cref="Mark"/>, so XAML can show the right glyph without converters.</summary>
+public static class MarkShape
+{
+    public static bool Round(Mark m) => m is Mark.Open or Mark.Pass;
+    public static Tone Tone(Mark m) => m switch { Mark.Fail or Mark.Flag => Domain.Tone.Bad, Mark.Pass => Domain.Tone.Text, _ => Domain.Tone.Muted };
+}
+
+/// <summary>The part photo's pixel frame; hotspot positions are percentages of it.</summary>
+public static class PhotoFrame
+{
+    public const double Width = 779, Height = 1092;
+}
+
 public enum InspectorKind { Empty, Identify, Inspect, LoadCheck, Release }
 
 public enum ActionId
@@ -22,35 +35,82 @@ public enum ActionId
 public sealed record Crumb(string Label, Tone Tone);
 
 public sealed record QueueCard(int Part, string Name, string Serial, string Location, string Stage, Tone StageTone, bool IsCurrent,
-    ImmutableArray<Segment> Segments, string Aria);
+    ImmutableArray<Segment> Segments, string Aria)
+{
+    public Tone Frame => IsCurrent ? Tone.Accent : Tone.Dim;
+    public ImmutableArray<Tone> SegmentTones => [.. Segments.Select(g => g switch { Segment.Done => Tone.Accent, Segment.Current => Tone.Text, _ => Tone.Dim })];
+}
 
-public sealed record StepSegment(int Step, string Text, double Width, double Fill, bool IsCurrent, bool IsReachable, string Aria);
+public sealed record StepSegment(int Step, string Text, double Width, double Fill, bool IsCurrent, bool IsReachable, string Aria)
+{
+    public double FillWidth => Width * Fill / 100;
+    public Tone Tone => IsCurrent ? Tone.Text : IsReachable ? Tone.Muted : Tone.Dim;
+}
 
-public sealed record ModeChip(ViewMode Mode, string Label, bool IsOn, bool IsEnabled, string Aria);
+public sealed record ModeChip(ViewMode Mode, string Label, bool IsOn, bool IsEnabled, string Aria)
+{
+    public Tone Tone => IsOn ? Tone.Text : IsEnabled ? Tone.Muted : Tone.Dim;
+}
 
 public sealed record Spot(int Index, string Number, string Name, double X, double Y, Mark Mark, bool IsSelected, bool IsFail,
-    string Value, Tone ValueTone, string Tip, string Aria, bool IsEnabled);
+    string Value, Tone ValueTone, string Tip, string Aria, bool IsEnabled)
+{
+    public bool IsRound => MarkShape.Round(Mark);
+    public bool IsSquare => Mark == Mark.Fail;
+    public bool IsDiamond => Mark == Mark.Flag;
+    public bool IsFilled => Mark is Mark.Pass or Mark.Fail;
+    public Tone MarkTone => MarkShape.Tone(Mark);
+    public Tone Frame => IsSelected ? Tone.Accent : IsFail ? Tone.Bad : Tone.Dim;
+    /// <summary>Top-left of the 48 px hotspot in the photo frame.</summary>
+    public double Left => X / 100 * PhotoFrame.Width - 24;
+    public double Top => Y / 100 * PhotoFrame.Height - 24;
+}
 
 public sealed record ActionView(ActionId Id, string Label, string Key, bool IsPrimary, bool IsSelected, bool IsWarn, bool IsEnabled,
     bool Grows, string Aria)
 {
     public bool HasKey => Key.Length > 0;
     public bool IsHold => Id == ActionId.Sign;
+    public bool ShowFilled => IsPrimary && !IsHold;
+    public bool ShowOutlined => !IsPrimary && !IsHold;
+    public Tone Frame => IsSelected ? Tone.Accent : Tone.Dim;
 }
 
-public sealed record IdRow(string Key, string Value, bool Known);
+public sealed record IdRow(string Key, string Value, bool Known)
+{
+    public Tone Tone => Known ? Tone.Text : Tone.Dim;
+}
 
-public sealed record MacroView(double Zoom, double X, double Y, string Label, bool RingBad);
+public sealed record MacroView(double Zoom, double X, double Y, string Label, bool RingBad)
+{
+    public Tone RingTone => RingBad ? Tone.Bad : Tone.Text;
+}
 
 public sealed record PointView(string Eyebrow, string Title, string State, Tone StateTone, Mark Mark, string Nominal, string Tolerance,
     string Tool, string Unit, string Value, Tone ValueTone, string Delta, Tone DeltaTone, double MarkPct, bool HasReading, bool MarkBad,
-    string Low, string High, string Procedure, string Last, string Trend);
+    string Low, string High, string Procedure, string Last, string Trend)
+{
+    public bool IsRound => MarkShape.Round(Mark);
+    public bool IsSquare => Mark == Mark.Fail;
+    public bool IsDiamond => Mark == Mark.Flag;
+    public bool IsFilled => Mark is Mark.Pass or Mark.Fail;
+    public bool NoReading => !HasReading;
+    public Tone MarkerTone => MarkBad ? Tone.Bad : Tone.Text;
+}
 
 public sealed record LoadView(string Title, string Body, string Tag, Tone TagTone, string Big, Tone BigTone, double Pct, bool BarBad,
-    double Load, int PeakMPa, string PeakAt, Tone HotTone);
+    double Load, int PeakMPa, string PeakAt, Tone HotTone)
+{
+    public Tone BarTone => BarBad ? Tone.Bad : Tone.Accent;
+    public string LoadText => $"{Load:0} kN";
+    public string PeakText => $"{PeakMPa} MPa";
+}
 
 public sealed record ReleaseView(string Title, bool IsClear, string Body, string Points, Tone PointsTone, string ProofText, Tone ProofTone,
-    string SignedText, bool Signing, ImmutableArray<string> SignLines, bool Submitted, string SavedTitle);
+    string SignedText, bool Signing, ImmutableArray<string> SignLines, bool Submitted, string SavedTitle)
+{
+    public Tone TitleTone => IsClear ? Tone.Text : Tone.Bad;
+}
 
 public sealed record InspectorView(InspectorKind Kind, MacroView? Macro, string IdentifyTitle, string IdentifyBody, ImmutableArray<IdRow> IdRows,
     PointView? Point, LoadView? LoadCheck, ReleaseView? Release, ImmutableArray<ActionView> Actions, string Hint, bool Capturing, bool Scanning)
@@ -62,20 +122,41 @@ public sealed record InspectorView(InspectorKind Kind, MacroView? Macro, string 
     public bool IsRelease => Kind == InspectorKind.Release;
     public bool HasMacro => Macro is not null;
     public bool HasActions => !Actions.IsEmpty;
+    public bool NotCapturing => !Capturing;
+    public bool ShowProcedure { get; init; }
+    public bool ShowHistory { get; init; }
+    public bool ShowManualLoad { get; init; }
+    public double ProcedureAngle => ShowProcedure ? 90 : 0;
+    public double HistoryAngle => ShowHistory ? 90 : 0;
+    public double ManualAngle => ShowManualLoad ? 90 : 0;
     /// <summary>The action Enter runs: the first enabled primary, never the hold-to-sign button.</summary>
     public ActionId? Primary => Actions.FirstOrDefault(a => a.IsPrimary && a.IsEnabled && !a.IsHold)?.Id;
 }
 
 public sealed record StageView(string Serial, string Location, string Hint, ImmutableArray<StepSegment> Steps, ImmutableArray<ModeChip> Modes,
     ViewMode Mode, bool LoupeOn, bool LoupeEnabled, bool ShowScanBox, bool Scanning, bool ShowSpots, ImmutableArray<Spot> Spots, bool StripEnabled,
-    bool ShowStamp, string StampWord, string StampSub, bool StampBad, bool ShowLegend, double Load, string Aria);
+    bool ShowStamp, string StampWord, string StampSub, bool StampBad, bool ShowLegend, double Load, string Aria)
+{
+    public Tone StampTone => StampBad ? Tone.Bad : Tone.Text;
+    public string LoadText => $"{Load:0} kN";
+    public string ModeText => Mode switch { ViewMode.Wire => "WIREFRAME", ViewMode.Stress => "STRESS", _ => "PHOTO" };
+}
 
 public sealed record EmptyView(string Date, string Title, string Body, string Cta, int CtaPart);
+
+/// <summary>What the Inspect page shows: the empty state when no part is open, else the stage.</summary>
+public sealed record InspectView(bool HasPart, EmptyView Empty, StageView Stage)
+{
+    public bool NoPart => !HasPart;
+}
 
 public sealed record ShellView(ImmutableArray<Crumb> Crumbs, ImmutableArray<QueueCard> Queue, int Done, double DonePct, string DoneText,
     InspectorView Inspector, Toast? Toast, bool HasUndo, bool HasPart)
 {
     public bool HasToast => Toast is not null;
+    public string ToastText => Toast?.Text ?? "";
+    public Tone ToastTone => Toast?.Kind switch { ToastKind.Warn => Tone.Bad, ToastKind.Ok => Tone.Accent, _ => Tone.Muted };
+    public bool HasRetry => Toast is { CanRetry: true };
 }
 
 /// <summary>Projects <see cref="WorkbenchState"/> into what each pane shows. A pure port of the prototype's renderVals.</summary>
@@ -156,7 +237,10 @@ public static class WorkbenchView
         bool selected = false, bool warn = false, string? aria = null) =>
         new(id, label, key, primary, selected, warn, enabled, grows, aria ?? label);
 
-    public static InspectorView Inspector(WorkbenchState s)
+    public static InspectorView Inspector(WorkbenchState s) =>
+        Build(s) with { ShowProcedure = s.ShowProcedure, ShowHistory = s.ShowHistory, ShowManualLoad = s.ShowManualLoad };
+
+    static InspectorView Build(WorkbenchState s)
     {
         if (s.Current is not { } p || s.Active is not int a) return EmptyInspector();
         var actions = ImmutableArray<ActionView>.Empty;
