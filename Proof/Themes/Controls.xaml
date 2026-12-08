@@ -54,5 +54,14 @@
     <Setter Property="BorderBrush" Value="{ThemeResource OutlineBrush}" />
     <Setter Property="BorderThickness" Value="1" />
     <Setter Property="CornerRadius" Value="{StaticResource Radius200CornerRadius}" />
+    <!-- Setter ThemeResources resolve at app scope, so the inherited title Foreground followed the app theme, not the
+         dialog's. A ThemeResource inside the template resolves against the dialog (ShellDialog copies the window theme). -->
+    <Setter Property="TitleTemplate">
+      <Setter.Value>
+        <DataTemplate>
+          <TextBlock Text="{Binding}" Style="{StaticResource TitleMedium}" Foreground="{ThemeResource OnSurfaceBrush}" />
+        </DataTemplate>
+      </Setter.Value>
+    </Setter>
   </Style>
 </ResourceDictionary>

@@ -47,7 +47,7 @@ public partial record MainModel(INavigator Navigator, IThemeService Theme, IWork
         // Inspection progress resets here too once InspectModel exists (SPEC plan step 5).
         await QueueOpen.SetAsync(true, ct);
         await InspectorOpen.SetAsync(true, ct);
-        await Navigator.NavigateRouteAsync(this, "Inspect", cancellation: ct);
+        await Navigator.NavigateRouteAsync(this, "Inspect", qualifier: Qualifiers.Nested, cancellation: ct);
     }
 
     public async ValueTask OpenPalette(CancellationToken ct)
@@ -65,9 +65,9 @@ public partial record MainModel(INavigator Navigator, IThemeService Theme, IWork
     {
         switch (id)
         {
-            case Palette.GoInspect: await Navigator.NavigateRouteAsync(this, "Inspect", cancellation: ct); break;
-            case Palette.GoRecords: await Navigator.NavigateRouteAsync(this, "Records", cancellation: ct); break;
-            case Palette.GoTools: await Navigator.NavigateRouteAsync(this, "Tools", cancellation: ct); break;
+            case Palette.GoInspect: await Navigator.NavigateRouteAsync(this, "Inspect", qualifier: Qualifiers.Nested, cancellation: ct); break;
+            case Palette.GoRecords: await Navigator.NavigateRouteAsync(this, "Records", qualifier: Qualifiers.Nested, cancellation: ct); break;
+            case Palette.GoTools: await Navigator.NavigateRouteAsync(this, "Tools", qualifier: Qualifiers.Nested, cancellation: ct); break;
             case Palette.ToggleQueue: await ToggleQueue(ct); break;
             case Palette.ToggleInspector: await ToggleInspector(ct); break;
             case Palette.ToggleTheme: await ToggleTheme(ct); break;

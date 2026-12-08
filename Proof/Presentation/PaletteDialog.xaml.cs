@@ -4,7 +4,7 @@ using Windows.System;
 
 namespace Proof.Presentation;
 
-public sealed partial class PaletteDialog : ContentDialog
+public sealed partial class PaletteDialog : Proof.Controls.ShellDialog
 {
     public PaletteDialog()
     {

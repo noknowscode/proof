@@ -1,6 +1,6 @@
 namespace Proof.Presentation;
 
-public sealed partial class KeysDialog : ContentDialog
+public sealed partial class KeysDialog : Proof.Controls.ShellDialog
 {
     public KeysDialog() => this.InitializeComponent();
 }
