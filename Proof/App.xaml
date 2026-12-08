@@ -16,6 +16,10 @@
         <ResourceDictionary Source="ms-appx:///Themes/Fonts.xaml" />
         <ResourceDictionary Source="ms-appx:///Themes/Motion.xaml" />
         <ResourceDictionary Source="ms-appx:///Themes/Icons.xaml" />
+        <ResourceDictionary Source="ms-appx:///Themes/Controls.xaml" />
+        <ResourceDictionary Source="ms-appx:///Themes/RailItem.xaml" />
+        <ResourceDictionary Source="ms-appx:///Themes/Controls.xaml" />
+        <ResourceDictionary Source="ms-appx:///Themes/RailItem.xaml" />
       </ResourceDictionary.MergedDictionaries>
 
       <!-- Add resources here -->

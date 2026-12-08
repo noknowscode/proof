@@ -1,0 +1,228 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:local="using:Proof.Controls">
+  <!-- Inspection-frame rail cell (SPEC Design Brief, ported from the Workbench prototype's .rl/.rv CSS).
+       Every mark's space is reserved, so no state moves a neighbour. Geometry is in the 24-unit icon space:
+       the 32 px Viewbox shows the prototype's viewBox -7.2 -7.2 38.4 38.4, so a 1.6 stroke renders at 1.33 px as there.
+       State groups are independent on purpose: Common (engage motion), Selection (bar + held brackets),
+       Tone (ink), Focus, Badge, Variants. Only Tone touches ink, so groups never fight over a property. -->
+  <Style x:Key="RailItemStyle" TargetType="local:RailItem">
+    <Setter Property="Width" Value="64" />
+    <Setter Property="Height" Value="64" />
+    <Setter Property="IsTabStop" Value="True" />
+    <Setter Property="UseSystemFocusVisuals" Value="False" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="local:RailItem">
+          <Grid x:Name="Root" Background="Transparent">
+            <VisualStateManager.VisualStateGroups>
+              <VisualStateGroup x:Name="CommonStates">
+                <VisualState x:Name="Rest">
+                  <Storyboard>
+                    <DoubleAnimation Storyboard.TargetName="BracketsHover" Storyboard.TargetProperty="Opacity" To="0" Duration="{StaticResource MotionFast}" EasingFunction="{StaticResource MotionEase}" />
+                    <DoubleAnimation Storyboard.TargetName="BracketsHoverScale" Storyboard.TargetProperty="ScaleX" To="1.28" Duration="{StaticResource MotionLockOn}" EasingFunction="{StaticResource MotionEase}" />
+                    <DoubleAnimation Storyboard.TargetName="BracketsHoverScale" Storyboard.TargetProperty="ScaleY" To="1.28" Duration="{StaticResource MotionLockOn}" EasingFunction="{StaticResource MotionEase}" />
+                    <DoubleAnimation Storyboard.TargetName="Construction" Storyboard.TargetProperty="Opacity" To="0" Duration="{StaticResource MotionFast}" EasingFunction="{StaticResource MotionEase}" />
+                    <DoubleAnimation Storyboard.TargetName="CrossXScale" Storyboard.TargetProperty="ScaleX" To="0" Duration="{StaticResource MotionDraw}" EasingFunction="{StaticResource MotionEase}" />
+                    <DoubleAnimation Storyboard.TargetName="CrossYScale" Storyboard.TargetProperty="ScaleY" To="0" Duration="{StaticResource MotionDraw}" EasingFunction="{StaticResource MotionEase}" />
+                    <DoubleAnimation Storyboard.TargetName="GuideScale" Storyboard.TargetProperty="ScaleY" To="0" Duration="{StaticResource MotionDraw}" EasingFunction="{StaticResource MotionEase}" />
+                    <DoubleAnimation Storyboard.TargetName="DimensionScale" Storyboard.TargetProperty="ScaleY" To="0" Duration="{StaticResource MotionDraw}" EasingFunction="{StaticResource MotionEase}" />
+                    <DoubleAnimation Storyboard.TargetName="ScaleMarkScale" Storyboard.TargetProperty="ScaleX" To="0" Duration="{StaticResource MotionDraw}" EasingFunction="{StaticResource MotionEase}" />
+                    <DoubleAnimation Storyboard.TargetName="RingMark" Storyboard.TargetProperty="StrokeDashOffset" To="100" Duration="{StaticResource MotionSettle}" EasingFunction="{StaticResource MotionEase}" EnableDependentAnimation="True" />
+                    <DoubleAnimation Storyboard.TargetName="Icon" Storyboard.TargetProperty="StrokeThickness" To="1.6" Duration="{StaticResource MotionFast}" EasingFunction="{StaticResource MotionEase}" EnableDependentAnimation="True" />
+                    <DoubleAnimation Storyboard.TargetName="IconScale" Storyboard.TargetProperty="ScaleX" To="1" Duration="{StaticResource MotionPress}" />
+                    <DoubleAnimation Storyboard.TargetName="IconScale" Storyboard.TargetProperty="ScaleY" To="1" Duration="{StaticResource MotionPress}" />
+                  </Storyboard>
+                </VisualState>
+                <VisualState x:Name="Engaged">
+                  <VisualState.Setters>
+                    <Setter Target="Root.Background" Value="{ThemeResource SurfaceBrush}" />
+                  </VisualState.Setters>
+                  <Storyboard>
+                    <DoubleAnimation Storyboard.TargetName="BracketsHover" Storyboard.TargetProperty="Opacity" To="1" Duration="{StaticResource MotionFast}" EasingFunction="{StaticResource MotionEase}" />
+                    <DoubleAnimation Storyboard.TargetName="BracketsHoverScale" Storyboard.TargetProperty="ScaleX" To="1" Duration="{StaticResource MotionLockOn}" EasingFunction="{StaticResource MotionLockOnEase}" />
+                    <DoubleAnimation Storyboard.TargetName="BracketsHoverScale" Storyboard.TargetProperty="ScaleY" To="1" Duration="{StaticResource MotionLockOn}" EasingFunction="{StaticResource MotionLockOnEase}" />
+                    <DoubleAnimation Storyboard.TargetName="Construction" Storyboard.TargetProperty="Opacity" To="1" Duration="{StaticResource MotionFast}" EasingFunction="{StaticResource MotionEase}" />
+                    <DoubleAnimation Storyboard.TargetName="CrossXScale" Storyboard.TargetProperty="ScaleX" To="1" Duration="{StaticResource MotionDraw}" EasingFunction="{StaticResource MotionEase}" />
+                    <DoubleAnimation Storyboard.TargetName="CrossYScale" Storyboard.TargetProperty="ScaleY" To="1" Duration="{StaticResource MotionDraw}" EasingFunction="{StaticResource MotionEase}" />
+                    <DoubleAnimation Storyboard.TargetName="GuideScale" Storyboard.TargetProperty="ScaleY" To="1" Duration="{StaticResource MotionDraw}" EasingFunction="{StaticResource MotionEase}" />
+                    <DoubleAnimation Storyboard.TargetName="DimensionScale" Storyboard.TargetProperty="ScaleY" To="1" Duration="{StaticResource MotionDraw}" EasingFunction="{StaticResource MotionEase}" />
+                    <DoubleAnimation Storyboard.TargetName="ScaleMarkScale" Storyboard.TargetProperty="ScaleX" To="1" Duration="{StaticResource MotionDraw}" EasingFunction="{StaticResource MotionEase}" />
+                    <DoubleAnimation Storyboard.TargetName="RingMark" Storyboard.TargetProperty="StrokeDashOffset" To="0" Duration="{StaticResource MotionSettle}" EasingFunction="{StaticResource MotionEase}" EnableDependentAnimation="True" />
+                    <DoubleAnimation Storyboard.TargetName="Icon" Storyboard.TargetProperty="StrokeThickness" To="1.15" Duration="{StaticResource MotionFast}" EasingFunction="{StaticResource MotionEase}" EnableDependentAnimation="True" />
+                    <DoubleAnimation Storyboard.TargetName="IconScale" Storyboard.TargetProperty="ScaleX" To="1" Duration="{StaticResource MotionPress}" />
+                    <DoubleAnimation Storyboard.TargetName="IconScale" Storyboard.TargetProperty="ScaleY" To="1" Duration="{StaticResource MotionPress}" />
+                  </Storyboard>
+                </VisualState>
+                <VisualState x:Name="Pressed">
+                  <VisualState.Setters>
+                    <Setter Target="Root.Background" Value="{ThemeResource SurfaceBrush}" />
+                  </VisualState.Setters>
+                  <Storyboard>
+                    <DoubleAnimation Storyboard.TargetName="BracketsHover" Storyboard.TargetProperty="Opacity" To="1" Duration="{StaticResource MotionPress}" />
+                    <DoubleAnimation Storyboard.TargetName="BracketsHoverScale" Storyboard.TargetProperty="ScaleX" To="0.86" Duration="{StaticResource MotionPress}" EasingFunction="{StaticResource MotionEase}" />
+                    <DoubleAnimation Storyboard.TargetName="BracketsHoverScale" Storyboard.TargetProperty="ScaleY" To="0.86" Duration="{StaticResource MotionPress}" EasingFunction="{StaticResource MotionEase}" />
+                    <DoubleAnimation Storyboard.TargetName="Construction" Storyboard.TargetProperty="Opacity" To="1" Duration="{StaticResource MotionPress}" />
+                    <DoubleAnimation Storyboard.TargetName="CrossXScale" Storyboard.TargetProperty="ScaleX" To="1" Duration="{StaticResource MotionPress}" />
+                    <DoubleAnimation Storyboard.TargetName="CrossYScale" Storyboard.TargetProperty="ScaleY" To="1" Duration="{StaticResource MotionPress}" />
+                    <DoubleAnimation Storyboard.TargetName="GuideScale" Storyboard.TargetProperty="ScaleY" To="1" Duration="{StaticResource MotionPress}" />
+                    <DoubleAnimation Storyboard.TargetName="DimensionScale" Storyboard.TargetProperty="ScaleY" To="1" Duration="{StaticResource MotionPress}" />
+                    <DoubleAnimation Storyboard.TargetName="ScaleMarkScale" Storyboard.TargetProperty="ScaleX" To="1" Duration="{StaticResource MotionPress}" />
+                    <DoubleAnimation Storyboard.TargetName="Icon" Storyboard.TargetProperty="StrokeThickness" To="1.15" Duration="{StaticResource MotionPress}" EnableDependentAnimation="True" />
+                    <DoubleAnimation Storyboard.TargetName="IconScale" Storyboard.TargetProperty="ScaleX" To="0.94" Duration="{StaticResource MotionPress}" EasingFunction="{StaticResource MotionEase}" />
+                    <DoubleAnimation Storyboard.TargetName="IconScale" Storyboard.TargetProperty="ScaleY" To="0.94" Duration="{StaticResource MotionPress}" EasingFunction="{StaticResource MotionEase}" />
+                  </Storyboard>
+                </VisualState>
+              </VisualStateGroup>
+
+              <VisualStateGroup x:Name="SelectionStates">
+                <VisualState x:Name="Unmarked">
+                  <Storyboard>
+                    <DoubleAnimation Storyboard.TargetName="BarScale" Storyboard.TargetProperty="ScaleY" To="0" Duration="{StaticResource MotionLockOn}" EasingFunction="{StaticResource MotionEase}" />
+                    <DoubleAnimation Storyboard.TargetName="BracketsHeld" Storyboard.TargetProperty="Opacity" To="0" Duration="{StaticResource MotionFast}" EasingFunction="{StaticResource MotionEase}" />
+                  </Storyboard>
+                </VisualState>
+                <VisualState x:Name="Destination">
+                  <VisualState.Setters>
+                    <Setter Target="BracketsHeld.Stroke" Value="{ThemeResource PrimaryBrush}" />
+                  </VisualState.Setters>
+                  <Storyboard>
+                    <DoubleAnimation Storyboard.TargetName="BarScale" Storyboard.TargetProperty="ScaleY" To="1" Duration="{StaticResource MotionLockOn}" EasingFunction="{StaticResource MotionEase}" />
+                    <DoubleAnimation Storyboard.TargetName="BracketsHeld" Storyboard.TargetProperty="Opacity" To="1" Duration="{StaticResource MotionFast}" EasingFunction="{StaticResource MotionEase}" />
+                  </Storyboard>
+                </VisualState>
+                <VisualState x:Name="ToggleOn">
+                  <VisualState.Setters>
+                    <Setter Target="BracketsHeld.Stroke" Value="{ThemeResource OnSurfaceVariantBrush}" />
+                    <Setter Target="BracketsHeld.StrokeDashArray" Value="1.5 1.5" />
+                  </VisualState.Setters>
+                  <Storyboard>
+                    <DoubleAnimation Storyboard.TargetName="BarScale" Storyboard.TargetProperty="ScaleY" To="0" Duration="{StaticResource MotionLockOn}" EasingFunction="{StaticResource MotionEase}" />
+                    <DoubleAnimation Storyboard.TargetName="BracketsHeld" Storyboard.TargetProperty="Opacity" To="1" Duration="{StaticResource MotionFast}" EasingFunction="{StaticResource MotionEase}" />
+                  </Storyboard>
+                </VisualState>
+              </VisualStateGroup>
+
+              <VisualStateGroup x:Name="ToneStates">
+                <VisualState x:Name="Dim" />
+                <VisualState x:Name="Lit">
+                  <VisualState.Setters>
+                    <Setter Target="Icon.Stroke" Value="{ThemeResource OnSurfaceBrush}" />
+                    <Setter Target="Label.Foreground" Value="{ThemeResource OnSurfaceBrush}" />
+                  </VisualState.Setters>
+                </VisualState>
+              </VisualStateGroup>
+
+              <VisualStateGroup x:Name="FocusStates">
+                <VisualState x:Name="Unfocused" />
+                <VisualState x:Name="KeyboardFocused">
+                  <VisualState.Setters>
+                    <Setter Target="FocusFrame.Opacity" Value="1" />
+                  </VisualState.Setters>
+                </VisualState>
+              </VisualStateGroup>
+
+              <VisualStateGroup x:Name="BadgeStates">
+                <VisualState x:Name="NoBadge" />
+                <VisualState x:Name="Badge">
+                  <VisualState.Setters>
+                    <Setter Target="BadgeDot.Visibility" Value="Visible" />
+                  </VisualState.Setters>
+                </VisualState>
+              </VisualStateGroup>
+
+              <VisualStateGroup x:Name="Variants">
+                <VisualState x:Name="None" />
+                <VisualState x:Name="Guide">
+                  <VisualState.Setters><Setter Target="GuideMark.Visibility" Value="Visible" /></VisualState.Setters>
+                </VisualState>
+                <VisualState x:Name="Ring">
+                  <VisualState.Setters><Setter Target="RingMark.Visibility" Value="Visible" /></VisualState.Setters>
+                </VisualState>
+                <VisualState x:Name="Dimension">
+                  <VisualState.Setters><Setter Target="DimensionMark.Visibility" Value="Visible" /></VisualState.Setters>
+                </VisualState>
+                <VisualState x:Name="Scale">
+                  <VisualState.Setters><Setter Target="ScaleMark.Visibility" Value="Visible" /></VisualState.Setters>
+                </VisualState>
+                <VisualState x:Name="Quadrants">
+                  <VisualState.Setters><Setter Target="QuadrantRing.Visibility" Value="Visible" /></VisualState.Setters>
+                </VisualState>
+                <VisualState x:Name="TextOnly">
+                  <VisualState.Setters><Setter Target="Frame.Visibility" Value="Collapsed" /></VisualState.Setters>
+                </VisualState>
+              </VisualStateGroup>
+            </VisualStateManager.VisualStateGroups>
+
+            <!-- selected-destination bar: grows from the centre (prototype .bar: left 0, 14 px from top and bottom).
+                 xaml-lint: allow spacing - geometry inset of the bar, not layout spacing -->
+            <Rectangle Width="2" HorizontalAlignment="Left" Margin="0,14" Fill="{ThemeResource PrimaryBrush}" RenderTransformOrigin="0.5,0.5">
+              <Rectangle.RenderTransform><ScaleTransform x:Name="BarScale" ScaleY="0" /></Rectangle.RenderTransform>
+            </Rectangle>
+
+            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="{StaticResource Space025}">
+              <Viewbox x:Name="Frame" Width="32" Height="32" HorizontalAlignment="Center">
+                <Canvas Width="38.4" Height="38.4">
+                  <!-- xaml-lint: allow icon - rail construction marks; geometry lives in Icons.xaml, Path (not PathIcon) keeps it stroked -->
+                  <Canvas>
+                    <Canvas.RenderTransform><TranslateTransform X="7.2" Y="7.2" /></Canvas.RenderTransform>
+
+                    <Canvas x:Name="Construction" Opacity="0">
+                      <Path Data="{StaticResource RailCrossXData}" Stroke="{ThemeResource OnSurfaceVariantBrush}" StrokeThickness="0.6" Opacity="0.55">
+                        <Path.RenderTransform><ScaleTransform x:Name="CrossXScale" CenterX="12" CenterY="12" ScaleX="0" /></Path.RenderTransform>
+                      </Path>
+                      <Path Data="{StaticResource RailCrossYData}" Stroke="{ThemeResource OnSurfaceVariantBrush}" StrokeThickness="0.6" Opacity="0.55">
+                        <Path.RenderTransform><ScaleTransform x:Name="CrossYScale" CenterX="12" CenterY="12" ScaleY="0" /></Path.RenderTransform>
+                      </Path>
+                      <Path x:Name="GuideMark" Visibility="Collapsed" Data="{StaticResource RailGuideData}" Stroke="{ThemeResource OnSurfaceVariantBrush}" StrokeThickness="0.6" StrokeDashArray="1.667 3.333" Opacity="0.55">
+                        <Path.RenderTransform><ScaleTransform x:Name="GuideScale" CenterX="4" CenterY="12" ScaleY="0" /></Path.RenderTransform>
+                      </Path>
+                      <Path x:Name="DimensionMark" Visibility="Collapsed" Data="{StaticResource RailDimensionData}" Stroke="{ThemeResource OnSurfaceVariantBrush}" StrokeThickness="0.6" Opacity="0.55">
+                        <Path.RenderTransform><ScaleTransform x:Name="DimensionScale" CenterX="27.5" CenterY="12" ScaleY="0" /></Path.RenderTransform>
+                      </Path>
+                      <Path x:Name="ScaleMark" Visibility="Collapsed" Data="{StaticResource RailScaleData}" Stroke="{ThemeResource OnSurfaceVariantBrush}" StrokeThickness="0.6" Opacity="0.55">
+                        <Path.RenderTransform><ScaleTransform x:Name="ScaleMarkScale" CenterX="12" CenterY="27" ScaleX="0" /></Path.RenderTransform>
+                      </Path>
+                      <!-- loupe ring draws round: dash units are multiples of the 0.6 stroke, so 100 covers the 59.7 circumference -->
+                      <Ellipse x:Name="RingMark" Visibility="Collapsed" Canvas.Left="2.5" Canvas.Top="2.5" Width="19" Height="19"
+                               Stroke="{ThemeResource OnSurfaceVariantBrush}" StrokeThickness="0.6" StrokeDashArray="100" StrokeDashOffset="100" Opacity="0.7" />
+                      <Ellipse x:Name="QuadrantRing" Visibility="Collapsed" Canvas.Left="3.5" Canvas.Top="3.5" Width="17" Height="17"
+                               Stroke="{ThemeResource OnSurfaceVariantBrush}" StrokeThickness="0.6" StrokeDashArray="1.667 3.333" Opacity="0.7" />
+                    </Canvas>
+
+                    <Path x:Name="BracketsHover" Data="{StaticResource RailBracketsData}" Stroke="{ThemeResource OnSurfaceVariantBrush}" StrokeThickness="1" Opacity="0">
+                      <Path.RenderTransform><ScaleTransform x:Name="BracketsHoverScale" CenterX="12" CenterY="12" ScaleX="1.28" ScaleY="1.28" /></Path.RenderTransform>
+                    </Path>
+                    <Path x:Name="BracketsHeld" Data="{StaticResource RailBracketsData}" Stroke="{ThemeResource PrimaryBrush}" StrokeThickness="1" Opacity="0" />
+
+                    <Path x:Name="Icon" Data="{TemplateBinding IconData}" Stroke="{ThemeResource OnSurfaceVariantBrush}" StrokeThickness="1.6"
+                          StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round">
+                      <Path.RenderTransform><ScaleTransform x:Name="IconScale" CenterX="12" CenterY="12" /></Path.RenderTransform>
+                    </Path>
+
+                    <!-- anchor squares, built per item in RailItem.cs; Background fills them, Tag strokes them (theme-following brushes) -->
+                    <Canvas x:Name="AnchorHost" Background="{ThemeResource BackgroundBrush}" Tag="{ThemeResource OnSurfaceBrush}" />
+                  </Canvas>
+                </Canvas>
+              </Viewbox>
+              <TextBlock x:Name="Label" Text="{Binding Content, RelativeSource={RelativeSource TemplatedParent}}"
+                         Style="{StaticResource LabelSmall}" FontFamily="{StaticResource MonoFontFamily}"
+                         Foreground="{ThemeResource OnSurfaceVariantBrush}" HorizontalAlignment="Center" />
+            </StackPanel>
+
+            <!-- caution dot, top-right of the icon (prototype: left 45, top 7, ringed in the background colour).
+                 xaml-lint: allow spacing - badge position inside the fixed 64 px frame -->
+            <Ellipse x:Name="BadgeDot" Visibility="Collapsed" Width="7" Height="7" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="45,7,0,0"
+                     Fill="{ThemeResource TertiaryBrush}" Stroke="{ThemeResource BackgroundBrush}" StrokeThickness="2" />
+
+            <!-- keyboard focus: 2 px OnSurface frame inset 4 -->
+            <Border x:Name="FocusFrame" Opacity="0" Margin="{StaticResource Space050Thickness}" BorderThickness="2"
+                    BorderBrush="{ThemeResource OnSurfaceBrush}" CornerRadius="{StaticResource Radius200CornerRadius}" IsHitTestVisible="False" />
+          </Grid>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
+  <Style TargetType="local:RailItem" BasedOn="{StaticResource RailItemStyle}" />
+</ResourceDictionary>

@@ -97,7 +97,9 @@ public partial class App : Application
             new ViewMap<MainPage, MainModel>(),
             new ViewMap<InspectPage, InspectModel>(),
             new ViewMap<RecordsPage, RecordsModel>(),
-            new ViewMap<ToolsPage, ToolsModel>()
+            new ViewMap<ToolsPage, ToolsModel>(),
+            new ResultDataViewMap<PaletteDialog, PaletteModel, Proof.Domain.PaletteCommand>(Data: new DataMap<PaletteRequest>()),
+            new ViewMap<KeysDialog>()
         );
 
         routes.Register(
@@ -106,7 +108,9 @@ public partial class App : Application
                 new RouteMap("Inspect", View: views.FindByViewModel<InspectModel>(), IsDefault: true),
                 new RouteMap("Records", View: views.FindByViewModel<RecordsModel>()),
                 new RouteMap("Tools", View: views.FindByViewModel<ToolsModel>()),
-            ])
+            ]),
+            new RouteMap("Palette", View: views.FindByViewModel<PaletteModel>()),
+            new RouteMap("Keys", View: views.FindByView<KeysDialog>())
         );
     }
 }

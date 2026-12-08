@@ -1,0 +1,58 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <!-- Shared shell styles (SPEC Design Brief → Styles). Colours come from Material role brushes only. -->
+
+  <!-- Keycap: a hairline-framed Space Mono label for shortcuts (prototype .kb). -->
+  <Style x:Key="KeycapStyle" TargetType="ContentControl">
+    <Setter Property="FontFamily" Value="{StaticResource MonoFontFamily}" />
+    <Setter Property="Foreground" Value="{ThemeResource OnSurfaceVariantBrush}" />
+    <Setter Property="IsTabStop" Value="False" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="ContentControl">
+          <Border MinWidth="20" Height="20" Padding="{StaticResource Space050HorizontalThickness}"
+                  BorderThickness="1" BorderBrush="{ThemeResource OutlineBrush}" CornerRadius="{StaticResource Radius100CornerRadius}">
+            <TextBlock Text="{Binding Content, RelativeSource={RelativeSource TemplatedParent}}" Style="{StaticResource LabelSmall}"
+                       FontFamily="{TemplateBinding FontFamily}" Foreground="{TemplateBinding Foreground}"
+                       HorizontalAlignment="Center" VerticalAlignment="Center" />
+          </Border>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
+  <!-- Stroke icon from Icons.xaml at 20 px (24-unit path in a Viewbox). PathIcon would fill these open paths. -->
+  <Style x:Key="StrokeIconStyle" TargetType="Path">
+    <Setter Property="Stroke" Value="{ThemeResource OnSurfaceVariantBrush}" />
+    <Setter Property="StrokeThickness" Value="1.6" />
+    <Setter Property="StrokeStartLineCap" Value="Round" />
+    <Setter Property="StrokeEndLineCap" Value="Round" />
+    <Setter Property="StrokeLineJoin" Value="Round" />
+    <Setter Property="Width" Value="24" />
+    <Setter Property="Height" Value="24" />
+  </Style>
+
+  <!-- Header icon button (prototype .ib): 40 × 40, muted ink, Surface on hover. -->
+  <Style x:Key="HeaderIconButtonStyle" TargetType="Button" BasedOn="{StaticResource IconButtonStyle}">
+    <Setter Property="Width" Value="40" />
+    <Setter Property="Height" Value="40" />
+    <Setter Property="MinWidth" Value="40" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="CornerRadius" Value="{StaticResource Radius100CornerRadius}" />
+  </Style>
+  <Style x:Key="HeaderIconToggleStyle" TargetType="ToggleButton" BasedOn="{StaticResource IconToggleButtonStyle}">
+    <Setter Property="Width" Value="40" />
+    <Setter Property="Height" Value="40" />
+    <Setter Property="MinWidth" Value="40" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="CornerRadius" Value="{StaticResource Radius100CornerRadius}" />
+  </Style>
+
+  <!-- Dialog surface shared by the palette and the shortcut sheet (prototype: s1 surface, ln2 hairline, 8 px radius). -->
+  <Style x:Key="SheetDialogStyle" TargetType="ContentDialog" BasedOn="{StaticResource ContentDialogStyle}">
+    <Setter Property="Background" Value="{ThemeResource SurfaceBrush}" />
+    <Setter Property="BorderBrush" Value="{ThemeResource OutlineBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="{StaticResource Radius200CornerRadius}" />
+  </Style>
+</ResourceDictionary>

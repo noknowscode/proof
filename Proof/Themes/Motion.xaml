@@ -11,4 +11,11 @@
   <Duration x:Key="MotionFlip">0:0:0.62</Duration>
   <Duration x:Key="MotionScan">0:0:0.95</Duration>
   <Duration x:Key="MotionHold">0:0:1.1</Duration>
+  <Duration x:Key="MotionPress">0:0:0.09</Duration>
+  <Duration x:Key="MotionDraw">0:0:0.26</Duration>
+
+  <!-- Easing for Storyboards. Ease ≈ cubic-bezier(0.2,0.8,0.2,1). LockOn's 1.06 control point is outside the 0..1
+       KeySpline range, so a BackEase gives the same small overshoot. -->
+  <ExponentialEase x:Key="MotionEase" EasingMode="EaseOut" Exponent="6" />
+  <BackEase x:Key="MotionLockOnEase" EasingMode="EaseOut" Amplitude="0.2" />
 </ResourceDictionary>

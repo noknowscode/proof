@@ -1,0 +1,28 @@
+<ContentDialog x:Class="Proof.Presentation.KeysDialog"
+               xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+               xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+               xmlns:local="using:Proof.Presentation"
+               Style="{StaticResource SheetDialogStyle}"
+               Title="Keyboard"
+               CloseButtonText="Close"
+               AutomationProperties.Name="Keyboard shortcuts">
+  <!-- Prototype keyboard sheet: keycap column (112) beside what it does. Static content, so x:Bind OneTime is intended. -->
+  <ItemsControl Width="512" ItemsSource="{x:Bind local:Shortcuts.All}">
+    <ItemsControl.ItemsPanel>
+      <ItemsPanelTemplate><StackPanel Spacing="{StaticResource Space150}" /></ItemsPanelTemplate>
+    </ItemsControl.ItemsPanel>
+    <ItemsControl.ItemTemplate>
+      <DataTemplate x:DataType="local:Shortcut">
+        <Grid AutomationProperties.Name="{x:Bind Spoken}">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="112" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
+          <ContentControl Content="{x:Bind Keys}" Style="{StaticResource KeycapStyle}" Foreground="{ThemeResource OnSurfaceBrush}" HorizontalAlignment="Left" />
+          <TextBlock Grid.Column="1" Text="{x:Bind Action}" Style="{StaticResource BodyMedium}" Foreground="{ThemeResource OnSurfaceVariantBrush}"
+                     VerticalAlignment="Center" TextWrapping="WrapWholeWords" />
+        </Grid>
+      </DataTemplate>
+    </ItemsControl.ItemTemplate>
+  </ItemsControl>
+</ContentDialog>

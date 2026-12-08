@@ -3,9 +3,10 @@
       xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
       xmlns:uen="using:Uno.Extensions.Navigation.UI"
       xmlns:utu="using:Uno.Toolkit.UI"
+      xmlns:ctl="using:Proof.Controls"
       Background="{ThemeResource BackgroundBrush}">
-  <!-- Shell: header, vertical rail (TabBar, selection synced with the region) and the content region.
-       The queue and inspector panes, palette, toasts and theme toggle arrive in the screen-building phase (SPEC plan 4–5). -->
+  <!-- Shell (SPEC Architecture Brief): header · rail · content region. The queue and inspector panes join in plan step 5;
+       QueueOpen / InspectorOpen already live on MainModel and drive the rail and header toggles. -->
   <Grid utu:SafeArea.Insets="VisibleBounds" uen:Region.Attached="True">
     <Grid.RowDefinitions>
       <RowDefinition Height="56" />
@@ -16,32 +17,113 @@
       <ColumnDefinition Width="*" />
     </Grid.ColumnDefinitions>
 
-    <!-- header -->
+    <!-- ===== header: brand · breadcrumb · palette, theme, inspector toggle ===== -->
     <Border Grid.ColumnSpan="2" BorderBrush="{ThemeResource OutlineVariantBrush}" BorderThickness="0,0,0,1" />
-    <Border Width="24" Height="24" Background="{ThemeResource PrimaryBrush}" CornerRadius="{StaticResource Radius050CornerRadius}"
-            HorizontalAlignment="Center" VerticalAlignment="Center" AutomationProperties.Name="Proof">
-      <FontIcon Glyph="&#xE710;" FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="14" Foreground="{ThemeResource OnPrimaryBrush}" />
+    <Border BorderBrush="{ThemeResource OutlineVariantBrush}" BorderThickness="0,0,1,1">
+      <Border Width="24" Height="24" Background="{ThemeResource PrimaryBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"
+              AutomationProperties.AccessibilityView="Raw">
+        <FontIcon Glyph="&#xE710;" FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="14" Foreground="{ThemeResource OnPrimaryBrush}" />
+      </Border>
     </Border>
-    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Spacing="{StaticResource Space150}" Padding="{StaticResource Space300HorizontalThickness}">
-      <TextBlock Text="PROOF" Style="{StaticResource TitleMedium}" FontFamily="{StaticResource MonoFontFamily}" FontWeight="Bold" CharacterSpacing="160" />
-      <TextBlock Text="RIGGING INSPECTION" Style="{StaticResource LabelMedium}" FontFamily="{StaticResource MonoFontFamily}" Foreground="{ThemeResource OnSurfaceVariantBrush}" VerticalAlignment="Center" />
-    </StackPanel>
 
-    <!-- rail: TabBar items carry Region.Name = route names; their template becomes the inspection-frame RailItem (SPEC Design Brief) -->
-    <utu:TabBar Grid.Row="1" Orientation="Vertical" uen:Region.Attached="True" Background="{ThemeResource BackgroundBrush}"
-                BorderBrush="{ThemeResource OutlineVariantBrush}" BorderThickness="0,0,1,0" AutomationProperties.Name="Sections">
-      <utu:TabBarItem uen:Region.Name="Inspect" Content="INSPECT" AutomationProperties.Name="Inspect">
-        <utu:TabBarItem.Icon><FontIcon Glyph="&#xE890;" /></utu:TabBarItem.Icon>
-      </utu:TabBarItem>
-      <utu:TabBarItem uen:Region.Name="Records" Content="RECORDS" AutomationProperties.Name="Records">
-        <utu:TabBarItem.Icon><FontIcon Glyph="&#xE8A5;" /></utu:TabBarItem.Icon>
-      </utu:TabBarItem>
-      <utu:TabBarItem uen:Region.Name="Tools" Content="TOOLS" AutomationProperties.Name="Tools, one due soon">
-        <utu:TabBarItem.Icon><FontIcon Glyph="&#xE90F;" /></utu:TabBarItem.Icon>
-      </utu:TabBarItem>
-    </utu:TabBar>
+    <Grid Grid.Column="1" ColumnSpacing="{StaticResource Space300}" Padding="{StaticResource Space300HorizontalThickness}">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="Auto" />
+        <ColumnDefinition Width="*" />
+        <ColumnDefinition Width="Auto" />
+      </Grid.ColumnDefinitions>
 
-    <!-- content region -->
+      <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space100}" VerticalAlignment="Center">
+        <TextBlock Text="PROOF" Style="{StaticResource TitleMedium}" FontWeight="ExtraBold" />
+        <TextBlock Text="RIGGING INSPECTION" Style="{StaticResource LabelSmall}" FontFamily="{StaticResource MonoFontFamily}"
+                   Foreground="{ThemeResource OnSurfaceVariantBrush}" VerticalAlignment="Center" />
+      </StackPanel>
+
+      <!-- breadcrumb: work order now; part and step crumbs join with the inspect screen -->
+      <TextBlock Grid.Column="1" Text="{Binding WorkOrder.Number}" Style="{StaticResource LabelMedium}" FontFamily="{StaticResource MonoFontFamily}"
+                 Foreground="{ThemeResource OnSurfaceVariantBrush}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                 AutomationProperties.Name="Work order" />
+
+      <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="{StaticResource Space100}" VerticalAlignment="Center">
+        <Button Style="{StaticResource OutlinedButtonStyle}" Command="{Binding OpenPalette}" MinHeight="36" Width="280"
+                HorizontalContentAlignment="Stretch" KeyboardAcceleratorPlacementMode="Hidden"
+                AutomationProperties.Name="Open command palette">
+          <Button.KeyboardAccelerators>
+            <KeyboardAccelerator Modifiers="Control" Key="K" />
+          </Button.KeyboardAccelerators>
+          <Grid ColumnSpacing="{StaticResource Space100}">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="Auto" />
+              <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <Viewbox Width="16" Height="16">
+              <Path Data="{StaticResource IconSearchData}" Style="{StaticResource StrokeIconStyle}" />
+            </Viewbox>
+            <TextBlock Grid.Column="1" Text="Jump to a view or action" Style="{StaticResource BodyMedium}"
+                       Foreground="{ThemeResource OnSurfaceVariantBrush}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+            <ContentControl Grid.Column="2" Content="Ctrl K" Style="{StaticResource KeycapStyle}" VerticalAlignment="Center" />
+          </Grid>
+        </Button>
+
+        <Button Style="{StaticResource HeaderIconButtonStyle}" Command="{Binding ToggleTheme}"
+                ToolTipService.ToolTip="Switch theme" AutomationProperties.Name="Switch between dark and light theme">
+          <FontIcon Glyph="&#xE706;" FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="16" Foreground="{ThemeResource OnSurfaceVariantBrush}" />
+        </Button>
+
+        <ToggleButton Style="{StaticResource HeaderIconToggleStyle}" IsChecked="{Binding InspectorOpen, Mode=TwoWay}"
+                      KeyboardAcceleratorPlacementMode="Hidden" ToolTipService.ToolTip="Inspector panel (])"
+                      AutomationProperties.Name="Toggle inspector panel">
+          <ToggleButton.KeyboardAccelerators>
+            <KeyboardAccelerator Key="221" />
+          </ToggleButton.KeyboardAccelerators>
+          <Viewbox Width="20" Height="20">
+            <Path Data="{StaticResource IconPanelData}" Style="{StaticResource StrokeIconStyle}" />
+          </Viewbox>
+        </ToggleButton>
+      </StackPanel>
+    </Grid>
+
+    <!-- ===== rail: inspection-frame cells (SPEC Design Brief). Destinations are a TabBar synced with the region;
+         the queue toggle and footer items are non-selectable, so selecting them never navigates. ===== -->
+    <Grid Grid.Row="1" Background="{ThemeResource BackgroundBrush}" BorderBrush="{ThemeResource OutlineVariantBrush}" BorderThickness="0,0,1,0">
+      <Grid.RowDefinitions>
+        <RowDefinition Height="Auto" />
+        <RowDefinition Height="*" />
+        <RowDefinition Height="Auto" />
+      </Grid.RowDefinitions>
+
+      <utu:TabBar Orientation="Vertical" uen:Region.Attached="True" AutomationProperties.Name="Sections">
+        <ctl:RailItem Content="QUEUE" IconData="{StaticResource IconQueueData}" Anchors="{StaticResource RailQueueAnchors}" Variant="Guide"
+                      IsSelectable="False" IsToggleOn="{Binding QueueOpen}" Command="{Binding ToggleQueue}"
+                      Tip="Queue panel" Shortcut="[" AutomationProperties.Name="Queue panel" KeyboardAcceleratorPlacementMode="Hidden">
+          <ctl:RailItem.KeyboardAccelerators>
+            <KeyboardAccelerator Key="219" />
+          </ctl:RailItem.KeyboardAccelerators>
+        </ctl:RailItem>
+        <ctl:RailItem uen:Region.Name="Inspect" Content="INSPECT" IconData="{StaticResource IconInspectData}" Anchors="{StaticResource RailInspectAnchors}"
+                      Variant="Ring" Tip="Inspect" AutomationProperties.Name="Inspect" />
+        <ctl:RailItem uen:Region.Name="Records" Content="RECORDS" IconData="{StaticResource IconRecordsData}" Anchors="{StaticResource RailRecordsAnchors}"
+                      Variant="Dimension" Tip="Records &amp; audit trail" AutomationProperties.Name="Records" />
+        <ctl:RailItem uen:Region.Name="Tools" Content="TOOLS" IconData="{StaticResource IconToolsData}" Anchors="{StaticResource RailToolsAnchors}"
+                      Variant="Scale" Tip="{Binding Rail.ToolsTip}" ShowBadge="{Binding Rail.ToolsDue}"
+                      AutomationProperties.Name="{Binding Rail.ToolsName}" />
+      </utu:TabBar>
+
+      <utu:TabBar Grid.Row="2" Orientation="Vertical" AutomationProperties.Name="Help">
+        <ctl:RailItem Content="KEYS" IconData="{StaticResource IconKeysData}" Anchors="{StaticResource RailKeysAnchors}" Variant="Quadrants"
+                      IsSelectable="False" Command="{Binding ShowKeys}" Tip="Keyboard shortcuts" Shortcut="?"
+                      AutomationProperties.Name="Keyboard shortcuts" KeyboardAcceleratorPlacementMode="Hidden">
+          <ctl:RailItem.KeyboardAccelerators>
+            <KeyboardAccelerator Modifiers="Shift" Key="191" />
+          </ctl:RailItem.KeyboardAccelerators>
+        </ctl:RailItem>
+        <ctl:RailItem Content="RESET" Variant="TextOnly" Height="48" IsSelectable="False" Command="{Binding Reset}"
+                      Tip="Reset the demo" AutomationProperties.Name="Reset demo" />
+      </utu:TabBar>
+    </Grid>
+
+    <!-- ===== content region ===== -->
     <Grid Grid.Row="1" Grid.Column="1" uen:Region.Attached="True" uen:Region.Navigator="Visibility" />
   </Grid>
 </Page>
