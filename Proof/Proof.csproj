@@ -4,6 +4,8 @@
 
     <OutputType>Exe</OutputType>
     <UnoSingleProject>true</UnoSingleProject>
+    <!-- The GPU part stage talks to webgpu.h through Silk.NET pointers. -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
 
     <!-- Display name -->
     <ApplicationTitle>Proof</ApplicationTitle>
@@ -33,6 +35,7 @@
       Navigation;
       ThemeService;
       Skia;
+      WebGpu;
     </UnoFeatures>
   </PropertyGroup>
 

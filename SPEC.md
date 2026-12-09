@@ -403,3 +403,44 @@ InspectPage.Resources @inspect → StressRamp (aliased stops), chip/hotspot/step
 - Real FEA is **substituted** by the Gaussian stress preview, labelled "FEA preview" (accepted 2026-12-08).
 - Native Android/iOS heads are **omitted** for v1 (phone and tablet are served as layouts on the web head). Add the heads later?
 - Runtime verification with the App MCP needs a session on your Windows machine rooted in the project. This cloud session can build both heads and run the unit tests, but it can't drive the App MCP.
+
+---
+
+# Addendum A · GPU part stage (2026-12-09, branch `refine/gpu-stage`)
+
+Scope: the Wireframe and Stress views and the X-ray lens. The workbench layout, palette, type, labels, copy, safety factors and `StressModel` are unchanged.
+
+## Architecture Brief
+
+- `UnoFeatures` gains `WebGpu`. Both heads register `WebGpuBackend` first and `SkiaBackend` second.
+- `Proof.Domain/AnchorSolid`: the SL24 as a closed surface, generated from the same dimensions as `AnchorGeometry` (8 floats per vertex: position, stress, normal, group).
+- `StressModel.Sample`: the existing hot-spot field evaluated per vertex. `Evaluate` and `Sample` share one `HotSpots` list, so the surface and the edges show one model.
+- `Proof/Rendering/Gpu.cs` (thin WebGPU helper, from Proof Lab, plus a premultiplied "over" blend) and `StageRenderer` (WGSL + three pipelines: ground and grid, solid, edges).
+- `Controls/StageCanvas : WebGpuCanvasElement` sits in `PartViewport` between the photo and the SkiaSharp overlay. Both layers receive the same `PartFrame`.
+- Camera: `Camera.Project` written as three rotation rows in the vertex shader, so the GPU model lands on the photo where the SkiaSharp wireframe did.
+
+Decision: add a GPU layer under the existing overlay.
+Reason: the solid needs a depth buffer (hidden lines, shaded surface); labels, anchors and the lens ring are already correct in SkiaSharp.
+Tradeoff: two layers must agree on pose each frame. They share one `PartFrame`, which holds it.
+
+Fallback: `StageCanvas.Live` is false until a frame renders without a validation error. While false, `PartRenderer` draws the model as lines exactly as before. `PROOF_NO_GPU=1` removes the layer.
+
+## Design Brief
+
+- Wireframe: the same 3,158 edges, now sorted per fragment into visible (alpha .9) and hidden (.2) against the solid's depth; the solid is a dark ghost lit by one key light and a rim, mixed from `Surface` and `OnSurface`.
+- Stress: the surface takes `PartRenderer.Ramp`'s stops (`OutlineVariant` → `Outline` → `OnSurface` → `Primary`, `Error` past yield / 1.5). The legend bar already shows this ramp.
+- Colours come from the `PartFrame.Ink` theme brushes. The shader holds no colour literals.
+- The axis triad and edge-count caption move to the bottom-left of the frame, clear of the serial chip.
+
+## Interaction Brief
+
+- Scan, lens, drag, inertia, arrow keys and pick behave as before; the GPU layer follows the same cut line, lens circle and pose.
+- Reduced motion: unchanged (the scan clock and pulse are computed in `PartViewport`).
+- Runtime verification: Photo → Wireframe scan, Stress after Re-run, lens on Photo, drag in Wireframe, each with and without `PROOF_NO_GPU=1`.
+
+## Unresolved Questions
+
+- Windows / hardware GPU run is unverified (verified on Linux, Vulkan software rasteriser).
+- Browser: the wasm head builds; WebGPU presentation in a browser is unverified.
+- Lines and silhouettes are single-sample. 4× MSAA needs an own colour target and a resolve pass.
+- Startup `Navigation failed for route 'Main'` remains (see HANDOFF).

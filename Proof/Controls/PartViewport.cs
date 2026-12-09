@@ -20,6 +20,7 @@ public partial class PartViewport : UserControl
 {
     private readonly Grid _host = new();
     private readonly ViewportCanvas? _canvas;
+    private readonly StageCanvas _gpu = new();
     private readonly PartRenderer _renderer = new();
     private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromMilliseconds(16) };
     private readonly Stopwatch _clock = Stopwatch.StartNew();
@@ -34,12 +35,16 @@ public partial class PartViewport : UserControl
     private float _lensR = 120;
     private (double X, double Y, bool Moved)? _drag;
     private int _hover = -1;
+    private bool _wasLive;
     private StressField _field = StressModel.Evaluate([.. Enumerable.Repeat(PointStatus.Open, 8)]);
     private PartInk _ink = new(SKColors.Empty, SKColors.Empty, SKColors.Empty, SKColors.Empty, SKColors.Empty, SKColors.Empty, SKColors.Empty, SKColors.Empty, SKColors.Empty);
 
     public PartViewport()
     {
         Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(this, "Part model. Drag or use the arrow keys to turn it");
+        // The GPU layer goes under the SkiaSharp overlay. It draws only with the WebGPU backend; otherwise it stays empty.
+        // PROOF_NO_GPU=1 leaves it out: the SkiaSharp drawing on its own, for comparison captures and as a switch if a driver misbehaves.
+        if (Environment.GetEnvironmentVariable("PROOF_NO_GPU") != "1") _host.Children.Add(_gpu);
         if (SKCanvasElement.IsSupportedOnCurrentPlatform())
         {
             _canvas = new ViewportCanvas(_renderer);
@@ -298,12 +303,18 @@ public partial class PartViewport : UserControl
         var pulse = 1.0;
         if (Mode == ViewMode.Stress && !ReducedMotion) { pulse = 0.65 + 0.35 * Math.Sin(now / 160); moving = true; }
 
+        var frame = new PartFrame(_ink, _pose, Mode, _drawMode, (float)cut, scanning, _liveLoad, Points, Selected, _hover, _field,
+            LoupeOn ? _lens : null, _lensR, pulse, UiScale());
+        _gpu.Frame = frame;
+        _gpu.Invalidate();
         if (_canvas is not null)
         {
-            _canvas.Frame = new PartFrame(_ink, _pose, Mode, _drawMode, (float)cut, scanning, _liveLoad, Points, Selected, _hover, _field,
-                LoupeOn ? _lens : null, _lensR, pulse, UiScale());
+            _canvas.Frame = frame;
+            _canvas.GpuLive = _gpu.Live;
             _canvas.Invalidate();
         }
+        // The GPU layer reports itself live only after its first frame: draw once more so the overlay drops its own lines.
+        if (_gpu.Live != _wasLive) { _wasLive = _gpu.Live; moving = true; }
         if (!moving) _timer.Stop();
     }
 
@@ -319,9 +330,12 @@ public partial class PartViewport : UserControl
     {
         public PartFrame? Frame { get; set; }
 
+        /// <summary>True while the GPU layer underneath is drawing the model, so this layer draws only what sits on top of it.</summary>
+        public bool GpuLive { get; set; }
+
         protected override void RenderOverride(SKCanvas canvas, Size area)
         {
-            if (Frame is { } f) renderer.Render(canvas, f);
+            if (Frame is { } f) renderer.Render(canvas, f, GpuLive);
         }
     }
 }

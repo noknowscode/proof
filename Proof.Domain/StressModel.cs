@@ -181,9 +181,9 @@ public static class StressModel
     public static readonly double[] BaseStress = [1.6, 1.1, 0.5, 0.8, 0.2, 2.6, 1.4, 2.0, 0.3];
     private const double Scale = 1.09;
 
-    public static StressField Evaluate(ImmutableArray<PointStatus> status, AnchorGeometry? geometry = null)
+    /// <summary>The stress concentrations for a set of point statuses: five fixed ones and one per cap screw.</summary>
+    private static List<(string Name, double X, double Y, double Z, double R, double A)> HotSpots(ImmutableArray<PointStatus> status)
     {
-        var g = geometry ?? AnchorGeometry.Shared;
         static double Looseness(PointStatus s) => s == PointStatus.Fail ? 1 : s == PointStatus.Flag ? 0.5 : 0;
         var dB = Enumerable.Range(0, 4).Select(i => Looseness(status[i])).ToArray();
         var dSum = dB.Sum();
@@ -198,6 +198,34 @@ public static class StressModel
         };
         for (var i = 0; i < 4; i++)
             c.Add((names[i], AnchorGeometry.Bolts[i].X, AnchorGeometry.Bolts[i].Y, 33, 14, 2.4 * (1 + 1.2 * dB[i] + 0.4 * (dSum - dB[i]))));
+        return c;
+    }
+
+    /// <summary>
+    /// The same field, sampled at each vertex of the solid: writes relative stress into the vertex data's fourth float.
+    /// The surface and the wireframe therefore show one model, never two.
+    /// </summary>
+    public static void Sample(ImmutableArray<PointStatus> status, AnchorSolid solid, Span<float> vertices)
+    {
+        var c = HotSpots(status);
+        for (var i = 0; i < solid.VertexCount; i++)
+        {
+            var o = i * AnchorSolid.Stride;
+            double x = vertices[o], y = vertices[o + 1], z = vertices[o + 2];
+            var v = BaseStress[(int)vertices[o + 7]];
+            foreach (var h in c)
+            {
+                double dx = x - h.X, dy = y - h.Y, dz = z - h.Z;
+                v += h.A * Math.Exp(-(dx * dx + dy * dy + dz * dz) / (2 * h.R * h.R));
+            }
+            vertices[o + 3] = (float)(v * Scale);
+        }
+    }
+
+    public static StressField Evaluate(ImmutableArray<PointStatus> status, AnchorGeometry? geometry = null)
+    {
+        var g = geometry ?? AnchorGeometry.Shared;
+        var c = HotSpots(status);
 
         var e = g.Edges; var n = g.Count; var f = new float[n];
         double max = 0; var peak = 0; var peakName = "";

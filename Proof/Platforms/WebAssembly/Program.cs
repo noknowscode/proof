@@ -1,3 +1,5 @@
+using Uno.UI.Composition.Skia;
+using Uno.UI.Composition.WebGpu;
 using Uno.UI.Hosting;
 
 namespace Proof;
@@ -8,6 +10,8 @@ public class Program
     {
         var host = UnoPlatformHostBuilder.Create()
             .App(() => new App())
+            .GraphicsBackend(WebGpuBackend.CreateGraphicsProvider())
+            .GraphicsBackend(SkiaBackend.CreateGraphicsProvider())
             .UseWebAssembly()
             .Build();
 

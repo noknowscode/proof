@@ -79,3 +79,22 @@ Kickoff: "Resume from HANDOFF.md. Build SPEC.md plan step 5 onward."
 - Every MainPage.xaml edit is a Hot Reload rude edit, so each needs a restart.
 - The public repo exposes the commit author email.
 - `Updates-12-8/` is untracked and wasn't created in this session. Ask the user what it is.
+
+## 2026-12-09 · branch `refine/gpu-stage`
+
+Done
+- GPU part stage (SPEC Addendum A). Captures: `docs/media/gpu-stage-before-after.jpg` (SkiaSharp | GPU, Wireframe then Stress), `docs/media/gpu-stage-lens-and-turn.jpg`.
+- Empty-state hint no longer truncates ("or Ctrl K for any command" wraps beside the button).
+- Axis triad and caption moved to the frame's bottom-left.
+- 47 tests pass (4 new in `AnchorSolidTests`). Desktop and wasm Debug builds: 0 warnings.
+
+Verified on: Linux, Xvfb, wgpu on llvmpipe (Vulkan, CPU). Not verified: Windows, a hardware GPU, frame times, a browser.
+
+Open: startup `Navigation failed for route 'Main'`
+- Fault: a default `ImmutableArray<T>` reaches an `ItemsSource` on InspectPage while `View` has no value yet. The app recovers.
+- Tried: `IImmutableList<T>` for `InspectView.Parts` and `StageView.Steps/Modes/Spots/Status`. The fault goes away, and the first Photo → Wireframe change then fails to reach the page (Stress → Wireframe still works). Reverted.
+- Tried: `StageView.Status` alone. Fault remains.
+- `ShellView`'s arrays on MainPage are not involved (changing them alone changes nothing).
+- Next: give `InspectModel.View` a synchronous first value, or bind the four lists through a null-for-default converter.
+
+Headless clicks: under Xvfb the first click after a pointer jump can miss; move the pointer onto the control, then click.
