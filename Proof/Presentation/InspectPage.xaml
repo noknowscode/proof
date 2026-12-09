@@ -35,14 +35,14 @@
           <Rectangle Grid.Column="2" Height="2" VerticalAlignment="Top" Fill="{ThemeResource OutlineBrush}" />
           <Rectangle Grid.Column="3" Height="2" VerticalAlignment="Top" Fill="{ThemeResource OutlineBrush}" />
         </Grid>
-        <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space150}" Margin="{StaticResource Space200TopThickness}">
+        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource Space150}" Margin="{StaticResource Space200TopThickness}">
           <Button Style="{StaticResource ActionFilledStyle}" Command="{Binding Start}" CommandParameter="{Binding View.Empty.CtaPart}"
                   Padding="{StaticResource Space250HorizontalThickness}" AutomationProperties.Name="{Binding View.Empty.Cta}">
             <TextBlock Text="{Binding View.Empty.Cta}" />
           </Button>
           <TextBlock Style="{StaticResource LabelMedium}" FontFamily="{StaticResource MonoFontFamily}" Foreground="{ThemeResource OnSurfaceVariantBrush}"
-                     VerticalAlignment="Center" Text="or Ctrl K for any command" />
-        </StackPanel>
+                     Grid.Column="1" VerticalAlignment="Center" TextWrapping="Wrap" Text="or Ctrl K for any command" />
+        </Grid>
       </StackPanel>
       <Image Grid.Column="1" Source="{StaticResource PartPhoto}" MaxWidth="420" Opacity="0.38" Stretch="Uniform"
              VerticalAlignment="Center" Visibility="{utu:Responsive Narrow=Collapsed, Wide=Visible}" AutomationProperties.AccessibilityView="Raw" />
