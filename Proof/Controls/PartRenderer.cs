@@ -39,7 +39,8 @@ internal sealed class PartRenderer : IDisposable
     /// <summary>Screen positions of the anchors in the last drawn frame, for picking.</summary>
     public (float X, float Y)[] AnchorPx { get; private set; } = [];
 
-    public void Render(SKCanvas canvas, PartFrame f)
+    /// <param name="gpu">The GPU layer underneath has drawn the ground, the grid and the model: draw only the marks that sit on top.</param>
+    public void Render(SKCanvas canvas, PartFrame f, bool gpu = false)
     {
         _font.Size = MathF.Round(10 * f.Ui);
         // No Clear: SKCanvasElement draws on the window's own canvas, and clearing would erase the photo beneath.
@@ -47,13 +48,16 @@ internal sealed class PartRenderer : IDisposable
         {
             canvas.Save();
             canvas.ClipRect(new SKRect(0, 0, W, f.Cut));
-            _fill.Color = f.Ink.Ground;
-            canvas.DrawRect(0, 0, W, f.Cut, _fill);
-            DrawGrid(canvas, new SKRect(0, 0, W, H), 40, f.Ink.Line.WithAlpha(12));
-            DrawModel(canvas, f, lite: false);
+            if (!gpu)
+            {
+                _fill.Color = f.Ink.Ground;
+                canvas.DrawRect(0, 0, W, f.Cut, _fill);
+                DrawGrid(canvas, new SKRect(0, 0, W, H), 40, f.Ink.Line.WithAlpha(12));
+            }
+            DrawModel(canvas, f, lite: false, lines: !gpu);
             canvas.Restore();
         }
-        if (!f.Scanning && f.Mode == ViewMode.Photo && f.Lens is { } lz) DrawLoupe(canvas, f, lz.X, lz.Y);
+        if (!f.Scanning && f.Mode == ViewMode.Photo && f.Lens is { } lz) DrawLoupe(canvas, f, lz.X, lz.Y, gpu);
         if (f.Scanning && f.Cut > 0 && f.Cut < H) DrawScanLine(canvas, f);
     }
 
@@ -64,9 +68,11 @@ internal sealed class PartRenderer : IDisposable
         for (var y = MathF.Floor(r.Top / step) * step + 0.5f; y < r.Bottom; y += step) canvas.DrawLine(r.Left, y, r.Right, y, _stroke);
     }
 
-    private void DrawLoupe(SKCanvas canvas, PartFrame f, float x, float y)
+    private void DrawLoupe(SKCanvas canvas, PartFrame f, float x, float y, bool gpu)
     {
         var r = f.LensR;
+        if (!gpu)
+        {
         canvas.Save();
         canvas.ClipRoundRect(new SKRoundRect(new SKRect(x - r, y - r, x + r, y + r), r, r), antialias: true);
         _fill.Color = f.Ink.Ground.WithAlpha(240);
@@ -74,6 +80,7 @@ internal sealed class PartRenderer : IDisposable
         DrawGrid(canvas, new SKRect(x - r, y - r, x + r, y + r), 20, f.Ink.Line.WithAlpha(15));
         DrawModel(canvas, f, lite: true);
         canvas.Restore();
+        }
 
         var u = f.Ui;
         _stroke.Color = f.Ink.Accent; _stroke.StrokeWidth = 1.5f * u;
@@ -117,37 +124,40 @@ internal sealed class PartRenderer : IDisposable
     private static SKColor Mix(SKColor a, SKColor b, float t) => new(
         (byte)(a.Red + (b.Red - a.Red) * t), (byte)(a.Green + (b.Green - a.Green) * t), (byte)(a.Blue + (b.Blue - a.Blue) * t));
 
-    private void DrawModel(SKCanvas canvas, PartFrame f, bool lite)
+    private void DrawModel(SKCanvas canvas, PartFrame f, bool lite, bool lines = true)
     {
         var stress = !lite && f.DrawMode == ViewMode.Stress;
         var cam = new Camera(lite ? Pose.Home : f.Pose, stress ? (float)(f.Load / 140 * 0.1) : 0);
-        foreach (var l in _lines) l.Clear();
-        var e = Geo.Edges;
-        for (var i = 0; i < Geo.Count; i++)
+        if (lines)
         {
-            var o = i * 7;
-            var a = cam.Project(e[o], e[o + 1], e[o + 2]);
-            var b = cam.Project(e[o + 3], e[o + 4], e[o + 5]);
-            var bucket = stress ? Camera.Bucket(f.Field.Field[i], f.Load) : 0;
-            var list = _lines[bucket * 3 + Camera.Band((a.Z + b.Z) / 2)];
-            list.Add(new SKPoint(a.X, a.Y)); list.Add(new SKPoint(b.X, b.Y));
-        }
-        float[] alphas = stress ? [1, 0.72f, 0.42f] : [0.9f, 0.55f, 0.24f];
-        for (var key = 0; key < _lines.Length; key++)
-        {
-            if (_lines[key].Count == 0) continue;
-            var pts = _lines[key].ToArray();
-            int bucket = key / 3, band = key % 3;
-            var color = stress ? Ramp(f.Ink, bucket) : f.Ink.Line;
-            var pulse = stress && bucket >= 10 ? f.Pulse : 1;
-            if (stress && bucket >= 8)
+            foreach (var l in _lines) l.Clear();
+            var e = Geo.Edges;
+            for (var i = 0; i < Geo.Count; i++)
             {
-                _stroke.Color = color.WithAlpha((byte)(255 * 0.16 * (bucket >= 10 ? f.Pulse : 1))); _stroke.StrokeWidth = 5;
+                var o = i * 7;
+                var a = cam.Project(e[o], e[o + 1], e[o + 2]);
+                var b = cam.Project(e[o + 3], e[o + 4], e[o + 5]);
+                var bucket = stress ? Camera.Bucket(f.Field.Field[i], f.Load) : 0;
+                var list = _lines[bucket * 3 + Camera.Band((a.Z + b.Z) / 2)];
+                list.Add(new SKPoint(a.X, a.Y)); list.Add(new SKPoint(b.X, b.Y));
+            }
+            float[] alphas = stress ? [1, 0.72f, 0.42f] : [0.9f, 0.55f, 0.24f];
+            for (var key = 0; key < _lines.Length; key++)
+            {
+                if (_lines[key].Count == 0) continue;
+                var pts = _lines[key].ToArray();
+                int bucket = key / 3, band = key % 3;
+                var color = stress ? Ramp(f.Ink, bucket) : f.Ink.Line;
+                var pulse = stress && bucket >= 10 ? f.Pulse : 1;
+                if (stress && bucket >= 8)
+                {
+                    _stroke.Color = color.WithAlpha((byte)(255 * 0.16 * (bucket >= 10 ? f.Pulse : 1))); _stroke.StrokeWidth = 5;
+                    canvas.DrawPoints(SKPointMode.Lines, pts, _stroke);
+                }
+                _stroke.Color = color.WithAlpha((byte)(255 * alphas[band] * pulse));
+                _stroke.StrokeWidth = (stress ? 1.3f : 1) * Math.Min(1.6f, f.Ui);
                 canvas.DrawPoints(SKPointMode.Lines, pts, _stroke);
             }
-            _stroke.Color = color.WithAlpha((byte)(255 * alphas[band] * pulse));
-            _stroke.StrokeWidth = (stress ? 1.3f : 1) * Math.Min(1.6f, f.Ui);
-            canvas.DrawPoints(SKPointMode.Lines, pts, _stroke);
         }
         if (lite) return;
 
@@ -199,7 +209,8 @@ internal sealed class PartRenderer : IDisposable
 
     private void DrawTriad(SKCanvas canvas, PartFrame f, Camera cam, bool stress)
     {
-        var u = f.Ui; float ox = 60 * u, oy = 120 * u;
+        // Bottom-left of the frame: clear of the serial chip (top-left), the mode chip (top-right) and the stress legend (bottom-right).
+        var u = f.Ui; float ox = 56 * u, oy = H - 84 * u;
         (float X, float Y, float Z, string L)[] axes = [(1, 0, 0, "X"), (0, 1, 0, "Y"), (0, 0, 1, "Z")];
         for (var i = 0; i < 3; i++)
         {
@@ -211,7 +222,7 @@ internal sealed class PartRenderer : IDisposable
             Text(canvas, axes[i].L, ox + x * 31 * u - 3 * u, oy + y * 31 * u + 4 * u);
         }
         _fill.Color = f.Ink.Muted;
-        Text(canvas, $"{(stress ? "FEA PREVIEW" : "WIREFRAME")} · {Geo.Count:N0} EDGES", 24 * u, 176 * u);
+        Text(canvas, $"{(stress ? "FEA PREVIEW" : "WIREFRAME")} · {Geo.Count:N0} EDGES", 24 * u, H - 28 * u);
     }
 
     private void Text(SKCanvas canvas, string text, float x, float y) => canvas.DrawText(text, x, y, SKTextAlign.Left, _font, _fill);

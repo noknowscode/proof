@@ -139,7 +139,11 @@ public sealed record StageView(string Serial, string Location, string Hint, Immu
 {
     public Tone StampTone => StampBad ? Tone.Bad : Tone.Text;
     public string LoadText => $"{Load:0} kN";
-    public string ModeText => Mode switch { ViewMode.Wire => "WIREFRAME", ViewMode.Stress => "STRESS", _ => "PHOTO" };
+    public string ModeText => Mode switch { ViewMode.Wire => "WIREFRAME", ViewMode.Stress => "STRESS", ViewMode.Raking => "RAKING", ViewMode.Section => "SECTION", _ => "LIT" };
+    public bool IsSection { get; init; }
+    public double SectionCut { get; init; }
+    public string SectionText => $"CUT {SectionCut:+0;-0;0} mm";
+    public bool TraceOn { get; init; }
     /// <summary>Point status for the part viewport's anchors and stress field; empty when no part is open.</summary>
     public ImmutableArray<PointStatus> Status { get; init; } = [];
     /// <summary>The selected point while recording (step 2), else -1.</summary>
@@ -467,7 +471,7 @@ public static class WorkbenchView
             return new StepSegment(k, cur ? $"{Pad(i)} {n.ToUpperInvariant()}" : Pad(i), cur ? 96 : 28, fill, cur, reach,
                 $"Step {k}, {n}{(cur ? ", current" : "")}");
         }).ToImmutableArray();
-        var modes = new (ViewMode M, string L)[] { (ViewMode.Photo, "Photo"), (ViewMode.Wire, "Wireframe"), (ViewMode.Stress, "Stress") }
+        var modes = new (ViewMode M, string L)[] { (ViewMode.Photo, "Lit"), (ViewMode.Raking, "Raking"), (ViewMode.Wire, "Wire"), (ViewMode.Stress, "Stress"), (ViewMode.Section, "Section") }
             .Select(m =>
             {
                 var dis = m.M == ViewMode.Stress && (p is null || p.MaxStep < 3);
@@ -485,13 +489,21 @@ public static class WorkbenchView
                 p is not null && p.Step > 1);
         }).ToImmutableArray();
         var dcs = p is null ? Decision.Clear : InspectionRules.DecisionFor(p);
-        var hint = mode == ViewMode.Photo ? (s.Loupe ? "X-RAY · HOVER OR TAP\nARROWS · SCROLL TO SIZE" : "PHOTO · CLICK A POINT")
-            : mode == ViewMode.Wire ? "WIREFRAME\nDRAG OR ARROW KEYS" : "STRESS PREVIEW\nDRAG TO TURN";
+        var lit = mode is ViewMode.Photo or ViewMode.Raking;
+        var hint = s.Loupe && lit ? "X-RAY · HOVER OR TAP\nARROWS · SCROLL TO SIZE"
+            : mode switch
+            {
+                ViewMode.Photo => "LIT · DRAG TO TURN\nCLICK A POINT",
+                ViewMode.Raking => "RAKING LIGHT\nDRAG TO MOVE THE LAMP",
+                ViewMode.Wire => "WIREFRAME\nDRAG OR ARROW KEYS",
+                ViewMode.Section => "SECTION\nSLIDE THE CUT PLANE",
+                _ => "STRESS · FRAME MODEL\nDRAG TO TURN",
+            };
         return new StageView(
             Catalog.Parts[a].Serial, Catalog.Parts[a].Location.ToUpperInvariant(), hint, steps, modes, mode,
-            s.Loupe && mode == ViewMode.Photo, mode == ViewMode.Photo,
+            s.Loupe && lit, lit,
             p is { Step: 1, Scanned: false } && mode == ViewMode.Photo, s.Busy == Busy.Scanning,
-            p is { Step: >= 2 } && mode == ViewMode.Photo, spots, p is { Step: >= 2 },
+            p is { Step: >= 2 } && lit, spots, p is { Step: >= 2 },
             p is { Step: 4, IsSigned: true },
             dcs switch { Decision.Hold => "ON HOLD", Decision.Refer => "REFERRED", _ => "RELEASED" },
             p?.Signed is { } at ? $"SL24-{Catalog.Parts[a].Serial} · {Stamp(at).ToUpperInvariant()}" : "",
@@ -499,6 +511,7 @@ public static class WorkbenchView
             $"SL24 kinetic anchor, {Catalog.Parts[a].Location}: lock-wired cap screws, engraved barcode, orange jam nut")
         {
             Status = p?.Status ?? [],
+            IsSection = mode == ViewMode.Section && p is not null, SectionCut = s.SectionCut, TraceOn = s.Trace,
             Selected = p is { Step: 2 } ? p.Selected : -1,
         };
     }

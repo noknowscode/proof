@@ -4,6 +4,8 @@
 
     <OutputType>Exe</OutputType>
     <UnoSingleProject>true</UnoSingleProject>
+    <!-- The GPU part stage talks to webgpu.h through Silk.NET pointers. -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
 
     <!-- Display name -->
     <ApplicationTitle>Proof</ApplicationTitle>
@@ -33,11 +35,14 @@
       Navigation;
       ThemeService;
       Skia;
+      WebGpu;
     </UnoFeatures>
   </PropertyGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\Proof.Domain\Proof.Domain.csproj" />
+    <!-- Proof Lab's core: the SL24 mesh, the frame solver and the BVH the stage renderer draws from. -->
+    <ProjectReference Include="..\ProofLab.Core\ProofLab.Core.csproj" />
   </ItemGroup>
 
 </Project>

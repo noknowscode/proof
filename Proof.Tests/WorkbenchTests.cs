@@ -146,7 +146,25 @@ public class WorkbenchTests
     {
         var s = Scanned();
         WorkbenchRules.SetMode(s, ViewMode.Stress).Mode.Should().Be(ViewMode.Photo);
-        WorkbenchRules.CycleMode(WorkbenchRules.CycleMode(s)).Mode.Should().Be(ViewMode.Photo);
+        // Lit → Raking → Wire → Section → Lit: the cycle skips Stress until the points are recorded.
+        var seen = new List<ViewMode>();
+        for (var i = 0; i < 4; i++) { s = WorkbenchRules.CycleMode(s); seen.Add(s.Mode); }
+        seen.Should().Equal(ViewMode.Raking, ViewMode.Wire, ViewMode.Section, ViewMode.Photo);
+    }
+
+    [Test]
+    public void Lamp_and_section_stay_in_range()
+    {
+        var s = WorkbenchRules.SetLamp(Scanned(), -30, 120);
+        (s.LampAzimuth, s.LampElevation).Should().Be((330, 88));
+        WorkbenchRules.SetSectionCut(s, 500).SectionCut.Should().Be(60);
+    }
+
+    [Test]
+    public void Trace_needs_a_part_on_the_stage()
+    {
+        WorkbenchRules.ToggleTrace(new WorkbenchState()).Trace.Should().BeFalse();
+        WorkbenchRules.ToggleTrace(Scanned()).Trace.Should().BeTrue();
     }
 
     [Test]

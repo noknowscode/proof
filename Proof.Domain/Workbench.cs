@@ -4,7 +4,12 @@ using System.Text.RegularExpressions;
 
 namespace Proof.Domain;
 
-public enum ViewMode { Photo, Wire, Stress }
+/// <summary>
+/// How the stage shows the part. <see cref="Photo"/> is the part as it looks: lit in real time on the GPU stage, the
+/// product photo where WebGPU is unavailable. Raking and Section were added for the GPU stage; values are appended so
+/// stored state keeps its meaning.
+/// </summary>
+public enum ViewMode { Photo, Wire, Stress, Raking, Section }
 public enum ToastKind { Info, Ok, Warn }
 /// <summary>What is running for the active part. Only one simulated tool works at a time.</summary>
 public enum Busy { None, Scanning, Capturing, Testing }
@@ -41,6 +46,13 @@ public sealed record WorkbenchState
     public int? Active { get; init; }
     public ViewMode Mode { get; init; } = ViewMode.Photo;
     public bool Loupe { get; init; }
+    /// <summary>The raking lamp: degrees around the part and above the bench.</summary>
+    public double LampAzimuth { get; init; } = 205;
+    public double LampElevation { get; init; } = 16;
+    /// <summary>The section plane's offset from the part's centre plane, mm.</summary>
+    public double SectionCut { get; init; }
+    /// <summary>The progressive path tracer is running on the stage.</summary>
+    public bool Trace { get; init; }
     public Busy Busy { get; init; }
     /// <summary>The proof load on screen, kN: ramps during a test, set by hand from the manual slider.</summary>
     public double Load { get; init; }
@@ -140,10 +152,19 @@ public static class WorkbenchRules
     public static WorkbenchState SetMode(WorkbenchState s, ViewMode m) =>
         m == ViewMode.Stress && (s.Current?.MaxStep ?? 0) < 3 ? s : s with { Mode = m };
 
+    public static WorkbenchState SetLamp(WorkbenchState s, double azimuth, double elevation) =>
+        s with { LampAzimuth = ((azimuth % 360) + 360) % 360, LampElevation = Math.Clamp(elevation, 3, 88) };
+
+    public static WorkbenchState SetSectionCut(WorkbenchState s, double mm) => s with { SectionCut = Math.Clamp(mm, -60, 60) };
+
+    public static WorkbenchState ToggleTrace(WorkbenchState s) => s.Current is null ? s : s with { Trace = !s.Trace };
+
     public static WorkbenchState CycleMode(WorkbenchState s)
     {
         if (s.Current is not { } p) return s;
-        ViewMode[] order = p.MaxStep >= 3 ? [ViewMode.Photo, ViewMode.Wire, ViewMode.Stress] : [ViewMode.Photo, ViewMode.Wire];
+        ViewMode[] order = p.MaxStep >= 3
+            ? [ViewMode.Photo, ViewMode.Raking, ViewMode.Wire, ViewMode.Stress, ViewMode.Section]
+            : [ViewMode.Photo, ViewMode.Raking, ViewMode.Wire, ViewMode.Section];
         var at = Array.IndexOf(order, s.Mode);
         return s with { Mode = order[(at + 1) % order.Length] };
     }

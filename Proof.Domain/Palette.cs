@@ -29,8 +29,10 @@ public static class Palette
                 list.Add(new(PointPrefix + i, $"Go to point {WorkbenchView.Pad(i)} · {Catalog.Points[i].Title}", "Points", (i + 1).ToString()));
         if (p is not null)
         {
-            list.Add(new(ModePrefix + ViewMode.Photo, "Photo view", "View", "V"));
+            list.Add(new(ModePrefix + ViewMode.Photo, "Lit view", "View", "V"));
+            list.Add(new(ModePrefix + ViewMode.Raking, "Raking light view", "View", "V"));
             list.Add(new(ModePrefix + ViewMode.Wire, "Wireframe view", "View", "V"));
+            list.Add(new(ModePrefix + ViewMode.Section, "Section view", "View", "V"));
             if (p.MaxStep >= 3) list.Add(new(ModePrefix + ViewMode.Stress, "Stress test view", "View", "V"));
             list.Add(new(ToggleLoupe, (s.Loupe ? "Hide" : "Show") + " X-ray loupe", "View", "L"));
             if (p.Step == 2 && p.Reads[p.Selected] is null) list.Add(new(Capture, "Capture reading", "Action", "↵"));

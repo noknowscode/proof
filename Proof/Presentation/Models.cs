@@ -9,6 +9,9 @@ namespace Proof.Presentation;
 /// The Inspect stage (SPEC Architecture Brief → Models): the empty state, step segments, view modes, the photo with its
 /// hotspots and the point strip. It reads the workbench store and sends every change back to it (single writer).
 /// </summary>
+/// <param name="Align">Alignment of the overlay frame: around the photo, or across the whole GPU stage.</param>
+public sealed record GpuView(bool On, bool Off, string Align);
+
 public partial record InspectModel(INavigator Navigator, IWorkbench Bench, IClock Clock, IMotion Motion)
 {
     /// <summary>Reduced motion for the part viewport: no scan sweep, inertia or pulse.</summary>
@@ -31,6 +34,39 @@ public partial record InspectModel(INavigator Navigator, IWorkbench Bench, ICloc
     public ValueTask GoStep(int step) { Bench.Update(s => WorkbenchRules.GoStep(s, step)); return ValueTask.CompletedTask; }
 
     public ValueTask SetMode(ViewMode mode) { Bench.Update(s => WorkbenchRules.SetMode(s, mode)); return ValueTask.CompletedTask; }
+
+    /// <summary>What the GPU stage draws: the workbench state as a Proof Lab scene frame.</summary>
+    public IFeed<object> Scene => Feed.Combine(Feed.AsyncEnumerable(Bench.Watch), ReducedMotion).Select(t => (object)LabScene.From(t.Item1, t.Item2));
+
+    /// <summary>Which stage the page shows: the GPU stage, or the photo with the SkiaSharp drawing when WebGPU could not start.</summary>
+    public IFeed<GpuView> Gpu => Feed.AsyncEnumerable(WatchGpu).Select(off => new GpuView(!off, off, off ? "Center" : "Stretch"));
+
+    private static async IAsyncEnumerable<bool> WatchGpu([EnumeratorCancellation] CancellationToken ct)
+    {
+        var hub = ProofLab.Services.RenderHub.Shared;
+        var changes = System.Threading.Channels.Channel.CreateUnbounded<bool>();
+        void Push() => changes.Writer.TryWrite(!hub.Stats.Available);
+        hub.StatsChanged += Push;
+        try
+        {
+            var last = !hub.Stats.Available;
+            yield return last;
+            await foreach (var off in changes.Reader.ReadAllAsync(ct))
+                if (off != last) yield return last = off;
+        }
+        finally { hub.StatsChanged -= Push; }
+    }
+
+    public ValueTask MoveLamp(ProofLab.Core.Bench.Lamp lamp) { Bench.Update(s => WorkbenchRules.SetLamp(s, lamp.AzimuthDeg, lamp.ElevationDeg)); return ValueTask.CompletedTask; }
+
+    public ValueTask ToggleTrace() { Bench.Update(WorkbenchRules.ToggleTrace); return ValueTask.CompletedTask; }
+
+    /// <summary>The section slider. Two-way: the page moves it, the workbench stores it.</summary>
+    public IState<double> SectionCut => State.Value(this, () => Bench.State.SectionCut).ForEach((mm, _) =>
+    {
+        if (Math.Abs(Bench.State.SectionCut - mm) >= 0.5) Bench.Update(s => WorkbenchRules.SetSectionCut(s, mm));
+        return ValueTask.CompletedTask;
+    });
 
     public ValueTask ToggleLoupe() { Bench.Update(WorkbenchRules.ToggleLoupe); return ValueTask.CompletedTask; }
 
