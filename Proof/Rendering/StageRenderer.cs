@@ -4,6 +4,8 @@ using Proof.Domain;
 using Silk.NET.WebGPU;
 using Buffer = Silk.NET.WebGPU.Buffer;
 
+using ProofLab.Rendering;
+
 namespace Proof.Rendering;
 
 /// <summary>

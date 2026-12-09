@@ -444,3 +444,42 @@ Fallback: `StageCanvas.Live` is false until a frame renders without a validation
 - Browser: the wasm head builds; WebGPU presentation in a browser is unverified.
 - Lines and silhouettes are single-sample. 4× MSAA needs an own colour target and a resolve pass.
 - Startup `Navigation failed for route 'Main'` remains (see HANDOFF).
+
+---
+
+# Addendum B · Proof Lab's renderer as the stage (2026-12-09, branch `lab-stage`)
+
+Scope: the stage of the Inspect page. The workbench (rail, queue, steps, point strip, inspector), palette, type and copy stay Proof's.
+
+## Architecture Brief
+
+- `ProofLab.Core` joins the solution unchanged apart from the home camera: mesh, BVH, frame solver, scene frame.
+- `Proof/Lab/`: Proof Lab's `BenchViewport`, `SceneRenderer`, shaders, path tracer, `ScopeLayer` and `RenderHub`, in their own namespaces.
+- `LabScene.From(WorkbenchState)` builds the renderer's frame. Proof's workbench store stays the single writer.
+- `SpotLayer` places the eight inspection points by projecting `Camera.Anchors` through the viewport's camera.
+- `ViewMode` gains `Raking` and `Section`; the state gains lamp angles, section offset and the trace flag, with three rules (`SetLamp`, `SetSectionCut`, `ToggleTrace`).
+
+Decision: host Proof Lab's renderer in Proof through an adapter.
+Reason: Proof keeps its rules, records and tests; the renderer keeps its code.
+Tradeoff: two view-mode enums and two catalogues exist side by side, mapped in one file (`LabScene`).
+
+Fallback: when WebGPU cannot start, `InspectModel.Gpu` flips and the page shows the photo with the SkiaSharp drawing.
+
+## Design Brief
+
+- The real-time model replaces the photo as the hero, from the photo's pose: cable to the upper left, eye to the lower right.
+- Views: Lit, Raking, Wire, Stress, Section, on their own line under the steps, with TRACE and X-RAY.
+- Inspection points use the photo's hotspot mark at screen size.
+
+## Interaction Brief
+
+- Drag turns the part; in Raking, drag moves the lamp. Wheel zooms. Right-drag pans.
+- X-RAY brings out the lens in Lit and Raking. TRACE path-traces while the view is still.
+- Section shows a slider for the cut plane.
+
+## Unresolved Questions
+
+- Stress shows Proof Lab's frame model; the inspector's numbers and the legend still come from Proof's `StressModel`. One of the two should own both.
+- The stress colours (blue to red) differ from the legend bar (grey to orange).
+- The plate engraving reads sideways from the hero pose.
+- Windows / hardware GPU / browser: unverified.

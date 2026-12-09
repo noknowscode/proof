@@ -98,3 +98,10 @@ Open: startup `Navigation failed for route 'Main'`
 - Next: give `InspectModel.View` a synchronous first value, or bind the four lists through a null-for-default converter.
 
 Headless clicks: under Xvfb the first click after a pointer jump can miss; move the pointer onto the control, then click.
+
+## 2026-12-09 · branch `lab-stage` (on top of `refine/gpu-stage`)
+
+Done: Proof Lab's renderer is the Inspect stage (SPEC Addendum B). Captures: `docs/media/lab-stage-lit.png`, `docs/media/lab-stage-views.jpg`.
+Verified headless on Linux (software Vulkan): Lit, Raking with lamp drag, Wire with scan, Section with slider, Stress after Re-run, X-ray lens, Trace. 49 tests pass. Desktop and wasm Debug builds: 0 warnings.
+Not verified: Windows, a hardware GPU, a browser, keyboard shortcuts for the new views, the no-WebGPU fallback layout.
+Not ported from Proof Lab: findings marked on the surface, what-if, the path-traced certificate.

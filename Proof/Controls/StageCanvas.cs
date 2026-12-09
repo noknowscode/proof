@@ -1,4 +1,5 @@
 using Proof.Rendering;
+using ProofLab.Rendering;
 using Uno.WinUI.Graphics3DWebGpu;
 
 namespace Proof.Controls;

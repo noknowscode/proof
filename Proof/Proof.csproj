@@ -41,6 +41,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Proof.Domain\Proof.Domain.csproj" />
+    <!-- Proof Lab's core: the SL24 mesh, the frame solver and the BVH the stage renderer draws from. -->
+    <ProjectReference Include="..\ProofLab.Core\ProofLab.Core.csproj" />
   </ItemGroup>
 
 </Project>

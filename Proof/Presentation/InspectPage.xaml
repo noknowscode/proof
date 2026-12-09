@@ -3,7 +3,33 @@
       xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
       xmlns:utu="using:Uno.Toolkit.UI"
       xmlns:ctl="using:Proof.Controls"
+      xmlns:lab="using:ProofLab.Rendering"
+      xmlns:labc="using:ProofLab.Controls"
       Background="{ThemeResource BackgroundBrush}">
+
+  <Page.Resources>
+    <Style x:Key="StageLabelStyle" TargetType="TextBlock" BasedOn="{StaticResource LabelMedium}">
+      <Setter Property="FontFamily" Value="{StaticResource MonoFontFamily}" />
+    </Style>
+    <!-- An inspection point on the GPU stage: the photo's hotspot mark, placed by SpotLayer. -->
+    <DataTemplate x:Key="StageSpotTemplate">
+      <Button Width="48" Height="48" Padding="0" Style="{StaticResource HotspotStyle}" ToolTipService.ToolTip="{Binding Tip}"
+              Command="{utu:AncestorBinding AncestorType=Page, Path=DataContext.PickPoint}" CommandParameter="{Binding Index}"
+              AutomationProperties.Name="{Binding Aria}">
+        <Grid Width="28" Height="28">
+          <Ellipse StrokeThickness="2" ctl:Ink.Stroke="{Binding Frame}" Fill="{ThemeResource SurfaceInverseBrush}" Opacity="0.85" />
+          <Grid Width="8" Height="8">
+            <Ellipse StrokeThickness="1.5" Visibility="{Binding IsRound}" ctl:Ink.Stroke="{Binding MarkTone}" />
+            <Ellipse Visibility="{Binding IsFilled}" ctl:Ink.Fill="{Binding MarkTone}" />
+            <Rectangle Visibility="{Binding IsSquare}" ctl:Ink.Fill="{Binding MarkTone}" />
+            <Rectangle StrokeThickness="1.5" Visibility="{Binding IsDiamond}" ctl:Ink.Stroke="{Binding MarkTone}" RenderTransformOrigin="0.5,0.5">
+              <Rectangle.RenderTransform><RotateTransform Angle="45" /></Rectangle.RenderTransform>
+            </Rectangle>
+          </Grid>
+        </Grid>
+      </Button>
+    </DataTemplate>
+  </Page.Resources>
   <!-- Inspect (SPEC plan step 5): the empty state when no part is open, else the stage: step segments, view modes,
        the part photo with its hotspots, and the point strip. Everything reads InspectModel.View, one store projection. -->
   <Grid>
@@ -99,15 +125,16 @@
           </ItemsControl.ItemTemplate>
         </ItemsControl>
 
-        <StackPanel Grid.Row="{utu:Responsive Narrow=2, Normal=1}" Orientation="Horizontal" Spacing="{StaticResource Space100}"
-                    HorizontalAlignment="{utu:Responsive Narrow=Left, Normal=Right}" VerticalAlignment="Center">
+        <!-- Five views, the path tracer and the lens need the full width: they take their own line under the steps. -->
+        <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="{StaticResource Space100}" Margin="{StaticResource Space100BottomThickness}"
+                    HorizontalAlignment="Left" VerticalAlignment="Center">
           <ItemsControl ItemsSource="{Binding View.Stage.Modes}" IsTabStop="False" AutomationProperties.Name="View">
             <ItemsControl.ItemsPanel>
               <ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="{StaticResource Space050}" /></ItemsPanelTemplate>
             </ItemsControl.ItemsPanel>
             <ItemsControl.ItemTemplate>
               <DataTemplate>
-                <Button Style="{StaticResource ActionOutlinedStyle}" MinHeight="40" Padding="{StaticResource Space150HorizontalThickness}"
+                <Button Style="{StaticResource ActionOutlinedStyle}" MinHeight="36" MinWidth="0" Padding="{StaticResource Space150HorizontalThickness}"
                         IsEnabled="{Binding IsEnabled}" ctl:Ink.Border="{Binding Tone}" ctl:Ink.Foreground="{Binding Tone}"
                         Command="{utu:AncestorBinding AncestorType=Page, Path=DataContext.SetMode}" CommandParameter="{Binding Mode}"
                         AutomationProperties.Name="{Binding Aria}">
@@ -116,6 +143,11 @@
               </DataTemplate>
             </ItemsControl.ItemTemplate>
           </ItemsControl>
+          <ToggleButton Style="{StaticResource HeaderIconToggleStyle}" Width="Auto" Padding="{StaticResource Space150HorizontalThickness}"
+                        IsChecked="{Binding View.Stage.TraceOn, Mode=OneWay}" Command="{Binding ToggleTrace}" Visibility="{Binding Gpu.On}"
+                        ToolTipService.ToolTip="Progressive path tracing while the view is still (T)" AutomationProperties.Name="Path tracer">
+            <TextBlock Text="TRACE" Style="{StaticResource LabelMedium}" FontFamily="{StaticResource MonoFontFamily}" />
+          </ToggleButton>
           <ToggleButton Style="{StaticResource HeaderIconToggleStyle}" Width="Auto" Padding="{StaticResource Space150HorizontalThickness}"
                         IsChecked="{Binding View.Stage.LoupeOn, Mode=OneWay}" IsEnabled="{Binding View.Stage.LoupeEnabled}" Command="{Binding ToggleLoupe}"
                         ToolTipService.ToolTip="X-ray loupe (L)" AutomationProperties.Name="X-ray loupe">
@@ -131,9 +163,25 @@
            Tags, stamp and legend sit in a sibling layer over the photo's on-screen bounds, so their type stays at screen size
            at any stage size (at 1440 x 900 the frame renders at about 0.36). -->
       <Grid Grid.Row="1" Margin="{StaticResource Space400Thickness}">
-        <Grid HorizontalAlignment="Center" VerticalAlignment="Center">
+        <!-- The GPU stage: Proof Lab's renderer draws the SL24 in real time (lit, raking light, wireframe, stress, section,
+             X-ray lens, path tracer). It fills the stage; the inspection points ride on the model through the camera. -->
+        <Grid Visibility="{Binding Gpu.On}">
+          <lab:BenchViewport x:Name="Viewport" Frame="{Binding Scene}" LampCommand="{Binding MoveLamp}"
+                             GroundBrush="{ThemeResource BackgroundBrush}" AccentBrush="{ThemeResource PrimaryBrush}" BadBrush="{ThemeResource ErrorBrush}"
+                             CautionBrush="{ThemeResource TertiaryBrush}" TextBrush="{ThemeResource OnSurfaceBrush}"
+                             AutomationProperties.Name="{Binding View.Stage.Aria}" />
+          <ctl:SpotLayer Viewport="{Binding ElementName=Viewport}" Spots="{Binding View.Stage.Spots}" Visibility="{Binding View.Stage.ShowSpots}"
+                         SpotTemplate="{StaticResource StageSpotTemplate}" AutomationProperties.Name="Points on the part" />
+          <labc:ScopeLayer Viewport="{Binding ElementName=Viewport}" LabelStyle="{StaticResource StageLabelStyle}" />
+          <Slider Minimum="-60" Maximum="60" StepFrequency="1" Width="280" Value="{Binding SectionCut, Mode=TwoWay}" Header="{Binding View.Stage.SectionText}"
+                  HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="{StaticResource Space300Thickness}"
+                  Visibility="{Binding View.Stage.IsSection}" AutomationProperties.Name="Section plane offset in millimetres" />
+        </Grid>
+
+        <Grid HorizontalAlignment="{Binding Gpu.Align}" VerticalAlignment="{Binding Gpu.Align}">
+          <!-- Without WebGPU: the product photo with the SkiaSharp wireframe, as before. -->
           <!-- xaml-lint: allow icon - illustration: hotspot marks and the scan frame drawn over the part photo -->
-          <Viewbox Stretch="Uniform">
+          <Viewbox Stretch="Uniform" Visibility="{Binding Gpu.Off}">
             <Grid Width="779" Height="1092" AutomationProperties.Name="{Binding View.Stage.Aria}">
               <Image Source="{StaticResource PartPhoto}" Stretch="Fill" />
               <!-- Wireframe, stress, scan and X-ray loupe (SkiaSharp). Above the photo, under the labels and hotspots. -->

@@ -3,7 +3,7 @@ using Silk.NET.Core.Native;
 using Silk.NET.WebGPU;
 using Buffer = Silk.NET.WebGPU.Buffer;
 
-namespace Proof.Rendering;
+namespace ProofLab.Rendering;
 
 /// <summary>One vertex buffer's layout: stride, step mode and its attributes (format, byte offset, shader location).</summary>
 internal readonly record struct VertexLayout(ulong Stride, (VertexFormat Format, ulong Offset, uint Location)[] Attributes);
@@ -203,7 +203,7 @@ internal sealed unsafe class Gpu : IDisposable
             Color = new BlendComponent { Operation = BlendOperation.Add, SrcFactor = BlendFactor.One, DstFactor = BlendFactor.One },
             Alpha = new BlendComponent { Operation = BlendOperation.Add, SrcFactor = BlendFactor.One, DstFactor = BlendFactor.One },
         };
-        // Premultiplied "over": what the element's target expects, since the backend composites it as premultiplied alpha.
+        // Premultiplied "over", for a layer composited above other content.
         var over = new BlendState
         {
             Color = new BlendComponent { Operation = BlendOperation.Add, SrcFactor = BlendFactor.One, DstFactor = BlendFactor.OneMinusSrcAlpha },
